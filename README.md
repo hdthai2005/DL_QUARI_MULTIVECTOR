@@ -44,6 +44,7 @@ vào notebook sau qua **Add Input → tab Notebooks**.
 ## Từng notebook
 
 Thời gian ghi trong bảng là thời gian đo được ở lần chạy thật của project (GPU L4 ×4).
+Note: Cái nào có bước chuẩn bị cho qt tức là chỉ lấy kết quả ở đó cbi cho qt chứ ko dùng qmvu:
 
 | Notebook | Tác dụng | Cần gắn | Phần cứng / thời gian |
 |---|---|---|---|
