@@ -1,5 +1,7 @@
 # QT: kính chiếu riêng từng câu hỏi cho truy hồi multi-vector (ColPali / ColQwen / ColSmol) trên ViDoRe v3
 
+**Demo web RAG** · [Hướng dẫn chạy](demo/README.md) · [Notebook 24 để import vào Kaggle](notebooks/24_quari_rag_kaggle.ipynb). Bản Kaggle dùng ColQwen2.5-v0.2, QT tùy chọn và vLLM trên ảnh trang. Dữ liệu mẫu là ViDoRe **v2**, tách biệt với các thí nghiệm v3 bên dưới.
+
 Repo này chứa các notebook Kaggle của project. Ý tưởng lấy từ **QuARI** (arXiv 2505.21647): một hypernetwork nhỏ (khoảng 3,7
 triệu tham số) đọc câu hỏi và sinh ra một phép chiếu tuyến tính **T riêng cho câu hỏi đó**. Phép chiếu này được áp lên vector
 của trang tài liệu trước khi chấm điểm. QuARI gốc làm cho model single-vector (CLIP / SigLIP). Ở đây mình đưa sang model

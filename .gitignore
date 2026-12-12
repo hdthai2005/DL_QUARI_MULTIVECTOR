@@ -1,0 +1,7 @@
+.venv/
+.cache/
+.taste-skill/
+__pycache__/
+demo/.runtime/
+.env
+*.pt

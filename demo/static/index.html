@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quari · Document Q&A</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="/static/mark.svg">
+<script defer src="/static/app.js"></script>
+</head>
+<body>
+<div id="shade" hidden></div>
+<aside>
+  <div class="brand"><img width="34" src="/static/mark.svg" alt="">Quari<button class="icon end" id="collapse" aria-label="Collapse sidebar" data-icon="panel"></button></div>
+  <button id="new" class="primary" data-icon="plus">New question</button>
+  <button id="library" class="nav" data-icon="library">Document library</button>
+  <div class="recents"><h2>Recent questions</h2><button class="icon" id="clear" aria-label="Clear history" data-icon="trash" hidden></button></div>
+  <div id="history"></div>
+  <div class="foot">
+    <button class="nav" id="settings" data-icon="settings">Settings</button>
+    <button class="nav" id="host"><span class="dot"></span><span id="hostName">Connecting</span><span class="end" data-icon="right"></span></button>
+  </div>
+</aside>
+<main>
+  <header>
+    <button class="icon" id="expand" aria-label="Open sidebar" data-icon="panel"></button>
+    <button id="model" data-icon="layers"><span id="retriever">Retriever</span><span data-icon="down"></span></button>
+    <button id="help" class="icon end" aria-label="Help" data-icon="help"></button>
+  </header>
+  <div class="workspace">
+    <div id="home">
+      <img width="222" height="128" src="/static/book.svg" alt="">
+      <h1>Ask your documents</h1>
+    </div>
+    <article id="results" hidden></article>
+    <form id="ask">
+      <textarea id="question" maxlength="1500" aria-label="Question" placeholder="Ask a question about your documents..." rows="2" required></textarea>
+      <div class="tools">
+        <button type="button" id="upload" class="icon" data-icon="plus" title="Upload a PDF or image" aria-label="Upload a PDF or image"></button>
+        <label class="control" data-icon="database"><span id="scopeName">All documents</span><span data-icon="down"></span><select id="scope" aria-label="Document source"></select></label>
+        <label class="control" data-icon="sliders"><span id="modeName">M0</span><span data-icon="down"></span><select id="mode" aria-label="Retrieval mode"><option value="m0">M0 · MaxSim</option><option value="qt">QT · Rerank</option></select></label>
+        <button class="icon end" id="send" aria-label="Send question" data-icon="up"></button>
+      </div>
+    </form>
+    <div id="notice" role="status"></div>
+    <section id="ideas" hidden><h2>Suggested questions</h2><div id="prompts"></div></section>
+  </div>
+</main>
+<input id="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" hidden>
+<dialog id="dialog"><div class="title"><h2 id="dialogTitle"></h2><button id="close" class="icon end" aria-label="Close" data-icon="x"></button></div><div id="body"></div></dialog>
+</body></html>

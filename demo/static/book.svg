@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 144">
+<g stroke="#134883" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path fill="#dcefff" stroke="none" d="M20 119q-16-7 8-13 57-11 160-6 94 11 37 22-30 6-96 6T20 119"/>
+<g fill="#9ed6ff">
+<path d="M53 103Q16 99 13 71q35 8 40 32Z"/><path d="M52 98q-22-22-16-47 21 11 16 47Z"/>
+<path d="M192 107q15-27 49-26-9 26-49 26Z"/><path d="M194 99q1-35 31-49 1 27-31 49Z"/>
+</g>
+<path fill="none" stroke-width="1.3" d="M23 81q13 6 28 22M41 65l10 33m146 2 20-36m-16 40 29-17"/>
+<path fill="#0754ac" d="M37 104 60 47q42-1 67 13 32-14 70-10l24 59-2 4q-57-4-85 8-5 6-15 0-30-14-82-11Z"/>
+<path fill="#b3deff" d="M38 104 59 46q39-3 68 14 30-15 70-12l24 61q-54-6-89 9h-11q-42-16-83-14Z"/>
+<path fill="#eef7ff" d="M44 100 62 42q30-5 65 15 29-17 67-13l20 60q-50-6-86 12-45-19-84-16Z"/>
+<path fill="#ffffff" d="M48 95 66 37q38-3 61 19 25-20 63-16l20 58q-48-6-83 18-36-23-79-21Z"/>
+<path fill="#e3f3ff" stroke="none" d="M121 110q-26-16-62-19l13-49q28 3 49 16Zm12-1V59q23-17 52-14l16 47q-38-3-68 17Z"/>
+<path fill="none" d="M127 56v59M52 98q42 1 69 15m13-1q34-15 74-11"/>
+<g fill="none" stroke-width="1.35">
+<path d="M78 52q20 2 33 11M76 59q20 2 35 11M74 66q17 1 37 12M72 73q18 2 38 12M70 80q10 1 22 5M146 86q15-8 38-10M145 93q10-6 26-8"/>
+</g>
+<path fill="#75bdff" d="m165 98 5 18 5-6 7 3-6-18Z"/>
+<g transform="translate(155 43) rotate(-35)" stroke-width="2.5">
+<path d="M-4 23h8v39h-8Z" fill="#f7fbff"/>
+<rect x="-6" y="32" width="12" height="38" rx="5" fill="#1474ce"/>
+<path d="M-2 38v24" stroke="#90cafa" stroke-width="2"/>
+<circle r="28" fill="#8ecafb"/><circle r="23" fill="#f8fcff"/>
+<path d="M-17-6A18 18 0 0 1 0-18" fill="none" stroke="#53a6f0"/>
+<path d="M-13 14Q5 3 17 7M-5 17Q4 12 13 12" stroke-width="1.3" fill="none"/>
+</g>
+<path fill="#72b9fd" stroke-width="1.3" d="M89 11q1 11 10 12-9 2-10 12-1-10-10-12 9-1 10-12ZM207 17q1 9 8 10-7 1-8 9-1-8-8-9 7-1 8-10Z"/>
+<path fill="none" d="M56 21v10m-5-5h10M235 44v8m-4-4h8m-125-25 4 9m3-18 1 6M19 55h6m-3-3v6"/>
+<g fill="#084782" stroke="none"><circle cx="66" cy="12" r="1.6"/><circle cx="194" cy="10" r="1.7"/><circle cx="235" cy="67" r="1.6"/><circle cx="30" cy="36" r="1.4"/></g>
+</g></svg>
