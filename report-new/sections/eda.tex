@@ -1,0 +1,150 @@
+\clearpage
+\section{Exploratory Data Analysis}
+\begingroup
+\setlength{\parskip}{4pt}
+The analysis describes coverage and compares asking rents across listing attributes. It uses all 13,354 eligible observations, including repeats, with missing values still unfilled. Model evaluation uses one observation per group in months with enough data for both property types.
+
+\subsection{Coverage over time and by source}
+October and November 2026 contain 12,609 of the 13,354 eligible observations (94.4\%). Earlier months have few observations, with none eligible in May or September 2026 (Figure~\ref{fig:coverage}). These counts measure coverage of the collected listings.
+
+\begin{center}
+\begin{minipage}{0.91\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/monthly-coverage.pdf}
+\captionof{figure}{Eligible observations by the month in which the asking price was observed. The count axis is linear up to 10 and logarithmic above 10.}
+\label{fig:coverage}
+\source{Counts by valuation date in the eligible population. See Appendix~\ref{app:provenance}.}
+\end{minipage}
+\end{center}
+
+Rooms account for 43.8\% of observations from Nhà Tốt, 3.1\% from Alonhadat and 76.4\% from Phongtro123 (Figure~\ref{fig:source-composition}). This mix can affect price comparisons across sources.
+
+\begin{center}
+\begin{minipage}{0.88\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/source-composition.pdf}
+\captionof{figure}{Property-type shares within each source. Source labels show eligible observation counts.}
+\label{fig:source-composition}
+\source{All eligible observations. See Appendix~\ref{app:provenance}.}
+\end{minipage}
+\end{center}
+\endgroup
+
+\clearpage
+\subsection{Asking rents by property type}
+The median divides the ordered asking rents in half. It is 10.0 million VND per month for apartments and 3.8 million for rooms. The middle half runs from 7.0 to 14.0 million for apartments and from 3.0 to 4.6 million for rooms. Apartments also have a longer upper tail (Table~\ref{tab:eda-rent-summary} and Figure~\ref{fig:rent-distributions}).
+
+\begin{center}
+\begin{minipage}{0.94\linewidth}
+\centering
+\captionof{table}{Monthly asking rents by property type across eligible observations}
+\label{tab:eda-rent-summary}
+\small
+\begin{tabularx}{\linewidth}{@{}L r r r r@{}}
+\toprule
+Property type & $n$ & Median & Middle 50\% & P99 \\
+\midrule
+Apartments & 8,102 & 10.0 & 7.0--14.0 & 26.0 \\
+Rooms & 5,252 & 3.8 & 3.0--4.6 & 9.0 \\
+\bottomrule
+\end{tabularx}
+\source{Prices are in millions of VND per month. The middle 50\% runs from the 25th to the 75th percentile (Q25 to Q75). Roughly 99\% of prices are at or below the 99th percentile (P99). The summaries retain the 71 apartment and 50 room observations above their respective P99 thresholds. See Appendix~\ref{app:provenance}.}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{0.94\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/rent-distributions.pdf}
+\captionof{figure}{Monthly asking rents by property type. Histogram bars give shares within each type, with dashed lines at the medians. Equal distances on the log axis represent equal price ratios. Each box spans Q25 to Q75 with a line at the median. The whiskers reach the last observed values within 1.5 times the box width, or interquartile range (IQR), beyond each edge. Dots mark values beyond the whiskers.}
+\label{fig:rent-distributions}
+\source{Eligible asking rents. See Appendix~\ref{app:provenance} for the analysis file.}
+\end{minipage}
+\end{center}
+
+The log axis sets the display spacing for recorded prices. Section~\ref{sec:shared-inputs} explains the log-rent training target. Section~\ref{sec:november-holdout-results} compares the rent distributions of the training data through October, the November observations and the predictions for those same November observations.
+
+\clearpage
+\subsection{Asking rents by district}
+Figure~\ref{fig:district-rent} shows the 14 districts with at least 30 observations of each property type. Nam Từ Liêm has the largest combined count. In that district, the median is 9.9 million VND per month for 1,876 apartment observations and 3.8 million for 593 room observations. Apartment medians exceed room medians across all 14 districts. These differences motivate using the median asking rent for each district and property type as a starting estimate.
+
+Source records identify a ward or commune for 13,292 of 13,354 observations (99.5\%), giving finer location detail than district alone. We tested whether adding this field improved predictions with the model settings and evaluation splits held fixed (Sections~\ref{sec:feature-experiments} and~\ref{sec:feature-results}).
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/district-rent-by-type.pdf}
+\captionof{figure}{Monthly asking rents by district and property type. The dot marks the median and the segment spans the middle 50\% of the group's recorded rents (Q25 to Q75). The 14 districts shown have at least 30 eligible observations of each type. Each $n$ is the observation count for that group.}
+\label{fig:district-rent}
+\source{All eligible observations. Districts use \texttt{district\_analysis}.}
+\end{minipage}
+\end{center}
+
+\clearpage
+\subsection{Floor area and asking rent}
+Figure~\ref{fig:area-rent} plots all 8,394 positive recorded floor areas against asking rent. Rents vary at similar floor areas for both property types. Spearman rank correlation compares the orderings of two attributes. Positive values indicate that higher ranks in one tend to accompany higher ranks in the other, and negative values indicate opposite orderings. For area and rent, the coefficient is 0.827 for apartments ($n=5{,}221$) and 0.554 for rooms ($n=3{,}173$). Each $n$ counts observations with both values recorded.
+
+All 4,960 observations with missing area are from Nhà Tốt. For apartments, median rent is 11.12 million VND per month with recorded area and 8.50 million with missing area. For rooms, the medians are 3.50 million with recorded area and 4.20 million with missing area. The plot and correlations use the recorded-area subset, whose rent distribution differs from that of the observations with missing area.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/area-rent-scatter.pdf}
+\captionof{figure}{Floor area and monthly asking rent by property type. Both panels use the same logarithmic axes. Each translucent point represents one eligible observation with recorded area.}
+\label{fig:area-rent}
+\source{Eligible observations with a finite positive recorded value of \texttt{area\_analysis\_m2}.}
+\end{minipage}
+\end{center}
+
+These patterns motivated two tests. A nonlinear area term lets the estimated rent change by different amounts for the same added floor area at different sizes. An area-by-type interaction lets the relationship differ between apartments and rooms.
+
+As hypothesized, the nine-input HGB had lower relative prediction error for apartments than for rooms in the same-month evaluation (one-sided $p<0.001$, Section~\ref{sec:feature-results}).
+
+\clearpage
+\subsection{Input distributions and within-group comparisons}
+Median recorded area is 70 square metres for apartments and 25 for rooms. Of the 5,252 room observations, 44 record a bathroom count and 5,208 leave it unknown (Figure~\ref{fig:input-distributions}).
+
+\begin{center}
+\begin{minipage}{0.92\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/input-distributions.pdf}
+\captionof{figure}{Floor area, bedroom count and bathroom count by property type. Each bar divides its count by $n$, the number of observations with that field recorded in the panel. The missing label counts observations outside that denominator. A bedroom count of 0 means a known layout with no separate bedroom, such as a studio.}
+\label{fig:input-distributions}
+\end{minipage}
+\end{center}
+
+To compare similar listings, we used two sets of Nhà Tốt observations from October and November 2026 (Table~\ref{tab:within-group}). In Nam Từ Liêm, apartments over 40 and up to 60 square metres had the same median rent with one or two bedrooms. In Hoàng Mai, furnished rooms over 10 and up to 20 square metres had a higher median than unfurnished rooms in the same area band. Median areas still differ within the bands. Other attributes and repeated observations can also influence the comparisons.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\captionof{table}{Two within-group comparisons on Nhà Tốt in October--November 2026}
+\label{tab:within-group}
+\small
+\begin{tabularx}{\linewidth}{@{}L l r r r r@{}}
+\toprule
+Group and floor area & Attribute & $n$ & Median area & Median rent & Middle 50\% \\
+\midrule
+Nam Từ Liêm apartments & 1 bedroom & 53 & 45 & 9.00 & 7.90--9.50 \\
+Over 40 to 60 m² & 2 bedrooms & 70 & 55 & 9.00 & 7.50--11.38 \\
+\addlinespace
+Hoàng Mai rooms & Furnished & 29 & 18 & 2.80 & 2.50--3.30 \\
+Over 10 to 20 m² & Unfurnished & 20 & 17 & 2.10 & 1.48--2.33 \\
+\bottomrule
+\end{tabularx}
+\source{Area is in square metres and rent in millions of VND per month. Counts are eligible observations.}
+\end{minipage}
+\end{center}
+
+\clearpage
+\subsection{Pairwise rank correlations}
+Figure~\ref{fig:rank-correlation} compares four numeric variables separately for apartments and rooms. The count $n$ can differ across pairs because each correlation uses observations with both values recorded. Area has the strongest rank correlation with rent in both panels. The room comparison for bedrooms and bathrooms shows only its count of 29 because it falls below the reporting threshold, while a displayed coefficient near zero reports weak agreement between the rankings. Differences in which listings record each field can affect the correlations.
+
+\begin{center}
+\begin{minipage}{0.98\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/numeric-spearman.pdf}
+\captionof{figure}{Spearman rank correlations for asking rent, area, bedroom count and bathroom count (WC). Each cell shows the number of observations with both values recorded. The figure reports a coefficient when the pair has at least 30 observations and both variables vary in that subset.}
+\label{fig:rank-correlation}
+\end{minipage}
+\end{center}

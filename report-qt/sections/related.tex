@@ -1,0 +1,33 @@
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Late interaction and visual document retrieval}
+ColBERT \cite{colbert} introduced late interaction for passage retrieval: queries and passages are encoded independently into token embeddings, and relevance is the sum over query tokens of the maximum similarity to any passage token. ColBERTv2 \cite{colbertv2} reduced the storage cost with residual compression, and PLAID \cite{plaid} and MUVERA \cite{muvera} made retrieval over large multi-vector indexes efficient. ColPali \cite{colpali} carried late interaction to document images. A vision--language model encodes the page screenshot into patch embeddings projected to 128 dimensions, which removes the need for text extraction and layout parsing. The same recipe has been applied to other vision--language backbones, including Qwen2.5-VL \cite{qwen25vl} in ColQwen2.5 and SmolVLM \cite{smolvlm} in ColSmol. The ViDoRe benchmarks evaluate such retrievers on realistic document collections. ViDoRe v3 \cite{vidorev3} covers enterprise and scientific domains with queries in six languages and human-annotated relevance judgments. MMDocIR \cite{mmdocir} covers both page retrieval and layout element retrieval in long documents. We study its page retrieval task.
+
+\subsection{Query-dependent document representations}
+Several lines of work make the comparison between query and document depend on the query. Qin et al.\ \cite{qin2013} derived a query-adaptive similarity for local-feature image retrieval. In dense text retrieval, pseudo-relevance feedback refines the query embedding with the top-ranked documents \cite{ancepRF}. Dimension Importance Estimation \cite{dime} and Learning to Select \cite{select} keep only the embedding dimensions that matter for a given query. Search-Adaptor \cite{searchadaptor} learns a corpus-specific adaptation of frozen embeddings that is shared by all queries. These methods modify only the query, which for inner-product scoring leaves the document representation unchanged, select a subset of dimensions, or learn an adaptation that is the same for every query. QuARI \cite{quari} generates a full query-specific linear transformation of the document embedding and normalizes the transformed embedding, which changes the geometry of the document space for each query. It was proposed and evaluated for single-vector image retrieval.
+
+\subsection{Hypernetworks for retrieval}
+A hypernetwork generates the parameters of another network \cite{hypernetworks}. HyperTuning \cite{hypertuning} uses a hypermodel to produce task-specific parameters for a frozen language model. In retrieval, Hypencoder \cite{hypencoder} replaces the query vector with a small query-specific neural network that scores document vectors, and QuARI \cite{quari} uses a transformer hypernetwork to produce the factors of a query-specific projection. Our work follows QuARI and applies its query-specific transformation to late-interaction scoring of document pages.
+
+\subsection{Positioning of this work}
+Table~\ref{tab:positioning} compares the methods closest to ours. QuARI is the starting point: it is the only one that transforms the document embedding differently for every query and normalizes the result, but it was designed for one vector per image. Hypencoder also builds a query-specific scoring function, but it replaces the inner product with a small neural network generated from the query and applied to single document vectors. Search-Adaptor adapts frozen embeddings with a transformation shared by all queries, and Learning to Select selects embedding dimensions for each query without changing their geometry. We adapt QuARI to a frozen multi-vector backbone and retain MaxSim. Both of our architectures transform the page patches for each query. QMVU also updates the query tokens, while QT keeps the scoring tokens fixed.
+
+\begin{table}[H]
+\centering
+\caption{Methods closest to this work}
+\label{tab:positioning}
+\small
+\begin{tabularx}{\linewidth}{@{}l l l L@{}}
+\toprule
+Method & Document representation & Query-specific & What is adapted \\
+\midrule
+Search-Adaptor \cite{searchadaptor} & One vector & No & Shared adaptation of frozen embeddings \\
+Learning to Select \cite{select} & One vector & Yes & Subset of embedding dimensions \\
+Hypencoder \cite{hypencoder} & One vector & Yes & Scoring network generated from the query \\
+QuARI \cite{quari} & One vector & Yes & Query and linear transformation of the document embedding \\
+QMVU (this report) & Many vectors (MaxSim) & Yes & Query tokens and transformation of every patch \\
+QT (this report) & Many vectors (MaxSim) & Yes & Transformation of every patch only \\
+\bottomrule
+\end{tabularx}
+\end{table}

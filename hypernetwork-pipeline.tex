@@ -1,0 +1,128 @@
+% For report-qt/sections/method.tex. Replace the two subsections
+% "Hypernetwork architecture" and "Identity initialization".
+% Uses the notation and amsmath packages already defined in main.tex.
+
+\subsection{Hypernetwork architecture}
+The hypernetwork reads the query once per refinement step and produces a
+single transformation for all candidate pages. We describe one query, taking
+tokens as column vectors and omitting padding. The embedding dimension and
+factor rank are $E=r=128$. The hidden width is $d_h=256$.
+
+\textbf{Query encoding.}
+Let $\tilde{\vq}_i$ denote the input to the hypernetwork. During training we
+perturb $\vq_i$ as described under \emph{Input noise}. At inference,
+$\tilde{\vq}_i=\vq_i$. An MLP maps each token from 128 to 256 dimensions.
+We then add learned embeddings for position $i$ and token type $\tau_i$
+(text or augmentation),
+\begin{equation}
+\begin{aligned}
+\mathbf{a}_i &=
+  W_2\,\mathrm{GELU}(W_1\tilde{\vq}_i+\mathbf{b}_1)+\mathbf{b}_2,\\
+\mathbf{z}^{Q}_i &=
+  \mathrm{LN}(\mathbf{a}_i)+\mathbf{e}^{\mathrm{pos}}_i
+  +\mathbf{e}^{\mathrm{type}}_{\tau_i}.
+\end{aligned}
+\label{eq:hp-query}
+\end{equation}
+Here $W_1\in\mathbb{R}^{256\times128}$ and
+$W_2\in\mathbb{R}^{256\times256}$. Write
+$Z=[\mathbf{z}^{Q}_1,\ldots,\mathbf{z}^{Q}_m]$.
+
+\textbf{Factor tokens.}
+Each column of each factor has its own token. A learned type embedding
+identifies the factor, and a learned index embedding identifies its column
+within the combined sequence of $2r$ tokens. For $k=1,\ldots,r$,
+\begin{equation}
+\begin{aligned}
+\mathbf{f}^{U,0}_k &= \mathbf{e}^{\mathrm{type}}_U+\mathbf{e}^{\mathrm{idx}}_k,\\
+\mathbf{f}^{V,0}_k &= \mathbf{e}^{\mathrm{type}}_V+\mathbf{e}^{\mathrm{idx}}_{r+k}.
+\end{aligned}
+\label{eq:hp-factors}
+\end{equation}
+We stack these columns into $F_U^{(0)}$ and $F_V^{(0)}$.
+Their initial states are shared across queries.
+
+\textbf{Iterative refinement.}
+At step $t=1,\ldots,L$ with $L=4$, we add a learned step embedding
+to each column of $Z$ and concatenate the query and factor tokens,
+\begin{equation}
+\begin{aligned}
+Z^{(t)} &= Z+\mathbf{e}^{\mathrm{step}}_t\mathbf{1}_m^\top,\\
+[H_Q^{(t)},F_U^{(t)},F_V^{(t)}]
+  &=\mathrm{Enc}_{\theta}\!\left(
+       [Z^{(t)},F_U^{(t-1)},F_V^{(t-1)}]\right).
+\end{aligned}
+\label{eq:hp-refine}
+\end{equation}
+The same four-layer Transformer encoder processes all $m+2r$ tokens at
+each step. It uses pre-layer normalization, eight attention heads,
+a feed-forward width of 1024, GELU and dropout of 0.1. Self-attention
+lets the factor tokens read the query. Only the factor states carry
+over to the next step. Each step reuses the original $Z$.
+
+\textbf{Decoding.}
+For $A\in\{U,V,Q\}$, a separate MLP maps each final hidden state from
+256 to 128 dimensions, with a hidden width of 256,
+\begin{equation}
+\mathrm{dec}_A(\mathbf{h}) =
+ W_{A,2}\,\mathrm{GELU}\!\left(W_{A,1}\mathrm{LN}_A(\mathbf{h})
+ +\mathbf{b}_{A,1}\right)+\mathbf{b}_{A,2}.
+\label{eq:hp-decode}
+\end{equation}
+Applying each decoder column by column gives the factor updates
+\begin{equation}
+\Delta\mU_q=\mathrm{dec}_U(F_U^{(L)}),\qquad
+\Delta\mV_q=\mathrm{dec}_V(F_V^{(L)}).
+\label{eq:hp-offsets}
+\end{equation}
+We add these updates to a fixed orthonormal basis $\mP$ and form the
+query-specific transformation,
+\begin{equation}
+\mU_q=\mP+\Delta\mU_q,\qquad
+\mV_q=\mP+\Delta\mV_q,\qquad
+\mT_q=\mU_q\mV_q^\top .
+\label{eq:hp-map}
+\end{equation}
+
+\textbf{Scoring.}
+Let $\mathbf{h}_i$ be column $i$ of $H_Q^{(L)}$ and
+$\mathrm{unit}(\mathbf{v})=\mathbf{v}/\lVert\mathbf{v}\rVert_2$
+for nonzero $\mathbf{v}$. QMVU adds the learned correction to the
+clean query token. QT bypasses the query decoder. Both use the same
+MaxSim rule over valid tokens and patches,
+\begin{equation}
+\begin{aligned}
+\mathbf{x}_i &=
+\begin{cases}
+\mathrm{unit}\!\left(\vq_i+\mathrm{dec}_Q(\mathbf{h}_i)\right)
+  & \text{for QMVU},\\
+\vq_i & \text{for QT},
+\end{cases}\\
+s(q,d)&=\frac{1}{m}\sum_{i=1}^m\max_{1\leq j\leq n}
+   \mathbf{x}_i^\top\mathrm{unit}(\mT_q\vd_j).
+\end{aligned}
+\label{eq:hp-score}
+\end{equation}
+The backbone remains frozen. QT has approximately 3.6 million trainable
+parameters.
+
+\subsection{Identity initialization}
+We sample normalized page token embeddings and stack them as rows of
+$X\in\mathbb{R}^{N\times E}$. We retain all eigenvectors of their
+uncentred second moment and keep the resulting basis $\mP$ fixed,
+\begin{equation}
+\frac{X^\top X}{N}=\mP\Lambda\mP^\top,\qquad
+\mP\mP^\top=\mI.
+\label{eq:hp-basis}
+\end{equation}
+The factor tokens start from learned embeddings with random initial values.
+We initialize the weights and biases of the final linear layer of each
+decoder to zero. Thus all decoded corrections initially vanish,
+\begin{equation}
+\Delta\mU_q=\Delta\mV_q=\mathbf{0},\qquad
+\mT_q=\mP\mP^\top=\mI,\qquad \mathbf{x}_i=\vq_i .
+\label{eq:hp-init}
+\end{equation}
+Both architectures therefore start with the backbone's MaxSim scores.
+This property follows from retaining a full orthonormal basis. It does
+not depend on the order of the principal directions.

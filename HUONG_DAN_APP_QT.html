@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hướng dẫn logic app tìm trang tài liệu bằng QT τ0,07</title>
+<style>
+  :root { --ink:#1d2330; --muted:#5b6475; --line:#dfe3ea; --bg:#fbfbfd; --accent:#2f5fd0; --soft:#eef3ff; --warn:#fff6e5; --warnline:#f0c36d; --ok:#eaf7ee; --okline:#7cc496; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:920px; margin:0 auto; padding:32px 20px 80px; }
+  h1 { font-size:1.9rem; line-height:1.25; margin:0 0 6px; }
+  h2 { font-size:1.35rem; margin:44px 0 10px; padding-top:12px; border-top:1px solid var(--line); }
+  h3 { font-size:1.08rem; margin:26px 0 6px; }
+  p, li { max-width:78ch; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  nav { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 18px; margin:20px 0; }
+  nav ol { margin:6px 0 0; padding-left:22px; columns:2; column-gap:28px; }
+  nav li { break-inside:avoid; }
+  a { color:var(--accent); }
+  code { font:0.88em ui-monospace,SFMono-Regular,Consolas,monospace; background:#f1f3f7; padding:1px 5px; border-radius:4px; }
+  pre { background:#151a24; color:#e8ecf3; padding:14px 16px; border-radius:10px; overflow:auto; font:13.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; }
+  pre code { background:none; padding:0; color:inherit; }
+  .c { color:#8fa3c0; }
+  table { border-collapse:collapse; width:100%; margin:10px 0 16px; background:#fff; font-size:0.95rem; }
+  th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; }
+  th { background:#f4f6fa; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .box { border-radius:10px; padding:12px 16px; margin:14px 0; border:1px solid var(--line); background:#fff; }
+  .note { background:var(--soft); border-color:#c9d7fb; }
+  .warn { background:var(--warn); border-color:var(--warnline); }
+  .ok { background:var(--ok); border-color:var(--okline); }
+  .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; margin:14px 0; }
+  .step { flex:1 1 150px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:0.92rem; }
+  .step b { display:block; color:var(--accent); margin-bottom:2px; }
+  .arrow { align-self:center; color:var(--muted); font-size:1.2rem; }
+  .lane { font-weight:600; color:var(--muted); margin:18px 0 0; font-size:0.9rem; text-transform:uppercase; letter-spacing:.04em; }
+  details { background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 14px; margin:12px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  .formula { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 16px; font:15px/1.7 ui-monospace,Consolas,monospace; overflow:auto; }
+  .tag { display:inline-block; font-size:0.78rem; padding:1px 8px; border-radius:999px; background:#f1f3f7; color:var(--muted); margin-left:6px; vertical-align:middle; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Hướng dẫn logic: app hỏi một câu, trả về trang tài liệu chứa đáp án (dùng kính QT τ0,07)</h1>
+<p class="sub">Viết ngày 12/12/2026. Code tham chiếu nằm trong thư mục dự án <code>hypernetwork/baselines/</code>
+(<code>vidore_bl.py</code>, <code>qmv_update.py</code>). Mọi số kết quả trong file này đều là số đo thật trên ViDoRe v3.</p>
+
+<nav>
+  <strong>Mục lục</strong>
+  <ol>
+    <li><a href="#s1">App làm gì</a></li>
+    <li><a href="#s2">Ba khái niệm cần nắm</a></li>
+    <li><a href="#s3">Kỳ vọng về chất lượng</a></li>
+    <li><a href="#s4">Cần chuẩn bị gì</a></li>
+    <li><a href="#s5">Kiến trúc tổng thể</a></li>
+    <li><a href="#s6">Bước 1–2: lập chỉ mục tài liệu</a></li>
+    <li><a href="#s7">Bước 3: nạp kính QT</a></li>
+    <li><a href="#s8">Bước 4: trả lời một câu hỏi</a></li>
+    <li><a href="#s9">Bước 5: hiển thị kết quả</a></li>
+    <li><a href="#s10">API và giao diện gợi ý</a></li>
+    <li><a href="#s11">Kiểm tra app chạy đúng</a></li>
+    <li><a href="#s12">Lỗi hay gặp và giới hạn</a></li>
+    <li><a href="#s13">Mở rộng (tuỳ chọn)</a></li>
+    <li><a href="#s14">Phụ lục: code tham chiếu đầy đủ</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="s1">1. App làm gì</h2>
+<p>Người dùng gõ một câu hỏi bằng chữ, ví dụ <em>“Doanh thu quý 3 năm 2023 là bao nhiêu?”</em>. App tìm trong kho
+tài liệu (PDF, báo cáo, slide đã chuyển thành ảnh từng trang) và trả về <strong>các trang liên quan nhất</strong>, xếp theo
+điểm, kèm (tuỳ chọn) vùng trên trang khớp với câu hỏi và mẩu chữ ở vùng đó.</p>
+<p>App <strong>không đọc chữ bằng OCR để tìm kiếm</strong>. Mỗi trang được một mô hình thị giác–ngôn ngữ (ColQwen2.5 /
+ColPali / ColSmol) biến thành nhiều vector, mỗi vector ứng với một mảnh ảnh của trang. Câu hỏi cũng được biến thành nhiều
+vector, mỗi vector ứng với một từ / mảnh từ. Điểm của một trang được tính bằng cách so các vector đó với nhau.</p>
+<p>Tìm kiếm có hai tầng:</p>
+<ol>
+  <li><strong>Lọc nhanh (M0, MaxSim gốc):</strong> chấm mọi trang trong kho, lấy 100 trang điểm cao nhất.</li>
+  <li><strong>Xếp lại bằng kính QT:</strong> một mạng nhỏ (hypernetwork, khoảng 3,6 triệu tham số học) đọc câu hỏi, sinh ra một
+  “kính” T riêng cho câu hỏi đó, nhìn lại 100 trang qua kính này rồi xếp hạng lại.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="s2">2. Ba khái niệm cần nắm</h2>
+
+<h3>2.1 Multi-vector và MaxSim (M0)</h3>
+<p>Câu hỏi có <code>m</code> vector <code>q₁…q_m</code>, trang có <code>n</code> vector <code>d₁…d_n</code> (mỗi vector 128 chiều,
+đã chuẩn hoá độ dài 1). Với mỗi vector câu hỏi, lấy mảnh trang giống nó nhất, rồi cộng lại:</p>
+<div class="formula">M0(câu hỏi, trang) = Σ<sub>i=1..m</sub> max<sub>j=1..n</sub> ⟨q<sub>i</sub>, d<sub>j</sub>⟩</div>
+<p>Ví dụ đời thường: mỗi từ trong câu hỏi đi tìm “mảnh ghép hợp nhất” trên trang. Trang nào có nhiều từ tìm được mảnh hợp thì
+điểm cao. Đây chính là cách ColPali/ColQwen chấm điểm nguyên bản, gọi là <strong>M0</strong>.</p>
+
+<h3>2.2 Kính QT</h3>
+<p>QT giữ nguyên vector câu hỏi (q′ = q) và thay đổi <em>cách nhìn trang</em>: mỗi mảnh trang được nhân với ma trận
+T = U Vᵀ (128 × 128) do hypernetwork sinh ra <strong>riêng cho từng câu hỏi</strong>, rồi chuẩn hoá lại:</p>
+<div class="formula">QT(câu hỏi, trang) = (1/m) Σ<sub>i=1..m</sub> max<sub>j=1..n</sub> cos( q<sub>i</sub>, T·d<sub>j</sub> )</div>
+<ul>
+  <li>Nếu T = I (ma trận đơn vị) thì QT xếp hạng <strong>y hệt</strong> M0: chia cho m không đổi thứ tự, và vì vector đã chuẩn
+  hoá nên cos = tích vô hướng. Checkpoint khởi tạo của QT đúng là T = I. Đây là phép kiểm quan trọng ở mục 11.</li>
+  <li>Kính được học sao cho với từng loại câu hỏi, những chiều “có ích” của mảnh trang được làm rõ lên, chiều nhiễu bị làm mờ đi.</li>
+</ul>
+<div class="box note"><strong>Quan hệ với QuARI.</strong> Ý tưởng lấy từ QuARI (arXiv 2505.21647): hypernetwork sinh phép
+chiếu riêng cho từng câu hỏi, áp lên vector tài liệu, rồi chuẩn hoá. QuARI gốc làm cho model một vector và <em>có</em> sinh cả
+q′. Bản QT của dự án <strong>khác QuARI</strong> ở mấy điểm: q′ = q (không sửa câu hỏi), dùng MaxSim cho nhiều vector, hạng 128
+thay vì 64, khởi tạo T = I.</div>
+
+<h3>2.3 “τ0,07” nghĩa là gì</h3>
+<p>τ (nhiệt độ) chỉ dùng trong <strong>hàm mất mát lúc train</strong>. Lúc chạy app không có τ: app chỉ nạp checkpoint đã
+train với τ = 0,07 (tên lần chạy <code>QT_tau07_s0</code>, seed 0). Bản τ = 0,02 cho kết quả kém hơn nhiều, nên đừng dùng.</p>
+
+<!-- ============================================================ -->
+<h2 id="s3">3. Kỳ vọng về chất lượng (số đo thật)</h2>
+<p>Đo trên ViDoRe v3: 8 corpus công khai, câu hỏi 6 ngôn ngữ, nDCG@10 (thang 0–100). Bảng 1 là trung bình đều 6 ngôn ngữ.
+QT xếp lại top-100 của M0. CI95 bootstrap theo cụm câu hỏi.</p>
+<table>
+  <tr><th>Model</th><th>Checkpoint QT</th><th>M0 nDCG@10</th><th>QT − M0</th></tr>
+  <tr><td>ColQwen2.5 (colqwen2.5-v0.2)</td><td><code>last.pt</code></td><td class="n">55,25</td><td class="n">−0,04 [−0,17; +0,10]</td></tr>
+  <tr><td>ColPali v1.3</td><td><code>best.pt</code></td><td class="n">43,92</td><td class="n">−0,23 [−0,36; −0,10]</td></tr>
+  <tr><td>ColSmol-256M</td><td><code>best.pt</code></td><td class="n">27,68</td><td class="n">−0,26 [−0,43; −0,10]</td></tr>
+</table>
+<p>Theo nhóm câu hỏi: với câu hỏi trích xuất con số trên trang nhiều chữ số / bảng (5.036 câu khớp 8 luật nhóm “con số / bảng”),
+QT − M0 = +0,28 · +0,23 · +0,45 nDCG@10 (ColQwen · ColPali · ColSmol, trung bình theo câu).</p>
+<div class="box note"><strong>Gợi ý cho app:</strong>
+<ul style="margin:4px 0">
+  <li>Có nút chọn chế độ <strong>M0 / QT</strong>.</li>
+  <li>Hiện mũi tên thay đổi thứ hạng: lợi cho demo và để người dùng tự so.</li>
+  <li>Chọn <strong>ColQwen2.5</strong> làm mặc định: điểm M0 cao nhất trong 3 model.</li>
+</ul></div>
+
+<!-- ============================================================ -->
+<h2 id="s4">4. Cần chuẩn bị gì</h2>
+
+<h3>4.1 Model gốc (đóng băng, không train lại)</h3>
+<table>
+  <tr><th>Model (khoá trong code)</th><th>Base (Hugging Face)</th><th>Adapter</th><th>dtype</th></tr>
+  <tr><td><code>colqwen2.5</code></td><td><code>vidore/colqwen2.5-base</code></td><td><code>vidore/colqwen2.5-v0.2</code></td><td>bfloat16 <span class="tag">fp16 ra NaN</span></td></tr>
+  <tr><td><code>colpali</code></td><td><code>vidore/colpaligemma-3b-pt-448-base</code></td><td><code>vidore/colpali-v1.3</code></td><td>float16</td></tr>
+  <tr><td><code>colsmol</code></td><td><code>vidore/ColSmolVLM-Instruct-256M-base</code></td><td><code>vidore/colSmol-256M</code></td><td>float16</td></tr>
+</table>
+<p>Tải bằng <code>huggingface_hub.snapshot_download</code> về hai thư mục (base, adapter). Model ColPali dựa trên PaliGemma,
+nên có thể phải đồng ý giấy phép Gemma trên Hugging Face trước khi tải.</p>
+
+<h3>4.2 Checkpoint QT</h3>
+<p>Lấy từ output notebook 18 trên Kaggle, đường dẫn trong output:
+<code>qmvu_runs/&lt;model&gt;/runs/QT_tau07_s0/</code>, với <code>&lt;model&gt;</code> là <code>colqwen2.5</code>, <code>colpali</code>
+hoặc <code>colsmol</code>.</p>
+<ul>
+  <li><code>last.pt</code> cho ColQwen, <code>best.pt</code> cho ColPali và ColSmol. Đây là các checkpoint đã cho số ở mục 3.</li>
+  <li><code>initial.pt</code> (T = I) nằm cùng thư mục. Tải về để chạy phép kiểm ở mục 11.</li>
+  <li>Mỗi checkpoint là một <code>dict</code>: <code>model</code> (state_dict, gồm cả ma trận cơ sở <code>P</code>), <code>step</code>,
+  <code>kind</code> = <code>"QT"</code>, <code>seed</code>, <code>fingerprint</code>, <code>val</code>. Không cần file PCA hay dữ liệu train.</li>
+  <li>Checkpoint của model nào chỉ dùng với embedding của đúng model đó.</li>
+</ul>
+
+<h3>4.3 Thư viện (bản đã dùng trong dự án)</h3>
+<pre><code>colpali-engine==0.3.18
+transformers==5.14.1
+peft==0.20.0
+torch            <span class="c"># bản có sẵn trên Kaggle lúc chạy; nên dùng torch 2.x mới</span>
+numpy safetensors pillow
+pymupdf          <span class="c"># chuyển PDF thành ảnh trang (và lấy chữ, nếu muốn hiện mẩu chữ)</span></code></pre>
+<p>Chép hai file <code>baselines/vidore_bl.py</code> và <code>baselines/qmv_update.py</code> vào app và import lại, <strong>đừng viết lại</strong>:</p>
+<ul>
+  <li><code>vidore_bl.Encoder</code> đã sửa lỗi tên khoá adapter với transformers 5.14.1. Nếu bỏ qua bước này, model âm
+  thầm chạy bản base mà không báo lỗi. Hàm cũng kiểm tra LoRA đã thực sự được áp dụng.</li>
+  <li><code>qmv_update.QMVU</code> / <code>build_net</code> / <code>rerank_scores</code> là đúng đoạn code đã dùng để đo số ở mục 3.</li>
+</ul>
+
+<h3>4.4 Phần cứng <span class="tag">ước lượng, chưa đo trong dự án</span></h3>
+<ul>
+  <li>ColQwen2.5 / ColPali (khoảng 3 tỉ tham số): GPU khoảng 12–16 GB trở lên là thoải mái. CPU vẫn chạy được nhưng encode trang rất chậm.</li>
+  <li>ColSmol-256M: chạy được trên CPU cho kho nhỏ.</li>
+  <li>Kính QT rất nhẹ: một lượt forward cho một câu hỏi, sau đó là phép nhân ma trận 128 × 128 trên 100 trang.</li>
+  <li>Dung lượng chỉ mục ColQwen khoảng 0,18–0,19 MB mỗi trang (fp16). Số này suy ra từ số đo thật của notebook 12: 6,9 GB cho
+  36 nghìn trang cộng 30 nghìn câu hỏi. Kho 10 nghìn trang cần khoảng 2 GB.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="s5">5. Kiến trúc tổng thể</h2>
+<p class="lane">Làm một lần (offline): lập chỉ mục</p>
+<div class="flow">
+  <div class="step"><b>PDF / ảnh</b>tài liệu người dùng đưa vào</div><div class="arrow">→</div>
+  <div class="step"><b>Ảnh từng trang</b>PyMuPDF, khoảng 150 dpi; ghi metadata (file, số trang)</div><div class="arrow">→</div>
+  <div class="step"><b>Encode trang</b><code>Encoder.encode_images</code> → mỗi trang n × 128</div><div class="arrow">→</div>
+  <div class="step"><b>Lưu chỉ mục</b><code>pages_emb.npy</code>, <code>pages_off.npy</code>, <code>pages_meta.json</code></div>
+</div>
+<p class="lane">Mỗi câu hỏi (online)</p>
+<div class="flow">
+  <div class="step"><b>Encode câu hỏi</b>m × 128 + nhãn loại token</div><div class="arrow">→</div>
+  <div class="step"><b>M0 toàn kho</b>MaxSim, lấy top-100</div><div class="arrow">→</div>
+  <div class="step"><b>Kính QT</b>sinh T; chấm lại 100 trang</div><div class="arrow">→</div>
+  <div class="step"><b>Top-k</b>trang + điểm + đổi hạng (+ vùng nổi bật, mẩu chữ)</div>
+</div>
+<p>Khi khởi động, app nạp vào RAM / GPU: encoder (model gốc), kính QT và chỉ mục trang (đọc bằng <code>mmap</code>, không
+cần nạp hết vào RAM).</p>
+
+<!-- ============================================================ -->
+<h2 id="s6">6. Bước 1–2: lập chỉ mục tài liệu</h2>
+<h3>Bước 1: PDF → ảnh trang</h3>
+<pre><code>import fitz  <span class="c"># PyMuPDF</span>
+from PIL import Image
+
+def pdf_pages(path, dpi=150):
+    doc = fitz.open(path)
+    for i, page in enumerate(doc):
+        pix = page.get_pixmap(dpi=dpi)
+        img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+        yield i + 1, img     <span class="c"># (số trang, ảnh)</span></code></pre>
+<p>Processor của từng model sẽ tự đổi kích thước ảnh theo cấu hình mặc định, nên dpi chỉ cần đủ để chữ đọc được. Lưu kèm
+metadata cho mỗi trang: <code>{"page_id", "file", "page_no", "image_path"}</code>.</p>
+
+<h3>Bước 2: encode trang và lưu</h3>
+<pre><code>import sys, json, torch
+sys.path.insert(0, "baselines")
+import vidore_bl as bl, qmv_update as qu
+
+MODEL = "colqwen2.5"
+DTYPE = torch.bfloat16 if MODEL == "colqwen2.5" else torch.float16
+enc = bl.Encoder(MODEL, base_dir, adapter_dir, device="cuda", dtype=DTYPE)
+
+embs, meta = [], []
+for f in pdf_files:
+    for page_no, img in pdf_pages(f):
+        e, _ = enc.encode_images([img], bs=1)   <span class="c"># gom theo lô (8–16 ảnh) cho nhanh</span>
+        embs += e                                <span class="c"># tensor fp16 [n_token, 128], giữ MỌI token có attention_mask = 1</span>
+        meta.append(dict(page_id=len(meta), file=f, page_no=page_no))
+
+qu.save_flat("index/pages", embs)               <span class="c"># index/pages_emb.npy (fp16 phẳng) + index/pages_off.npy</span>
+json.dump(meta, open("index/pages_meta.json", "w", encoding="utf-8"), ensure_ascii=False)</code></pre>
+<ul>
+  <li>Định dạng phẳng: <code>emb</code> [tổng số token, 128] + <code>off</code> [số trang + 1]. Vector của trang
+  <code>p</code> là <code>emb[off[p]:off[p+1]]</code>. Đọc lại bằng <code>qu.Flat.load("index/pages")</code> (dùng mmap).</li>
+  <li>Đổi model thì phải encode lại toàn bộ kho.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="s7">7. Bước 3: nạp kính QT</h2>
+<pre><code>st = torch.load(ckpt_path, map_location="cpu", weights_only=False)   <span class="c"># chỉ nạp file tin cậy (file của dự án)</span>
+assert st["kind"] == "QT" and st["step"] >= 0, "không phải checkpoint QT đã train"
+net = qu.build_net("QT", torch.eye(128), qu.CFG["model"])          <span class="c"># P tạm; load_state_dict ghi đè P thật</span>
+net.load_state_dict(st["model"])
+net.to("cuda").eval()                                               <span class="c"># eval(): tắt dropout và nhiễu lúc train</span></code></pre>
+<p>Cấu hình kiến trúc là mặc định trong <code>qu.CFG["model"]</code>: r = 128, L = 4 vòng lặp, d = 256, 4 lớp transformer,
+8 head, FFN 1024, câu hỏi tối đa <code>max_len</code> = 256 token. τ chỉ dùng lúc train nên không có ở đây.</p>
+
+<!-- ============================================================ -->
+<h2 id="s8">8. Bước 4: trả lời một câu hỏi</h2>
+
+<h3>4a. Encode câu hỏi kèm nhãn loại token</h3>
+<pre><code>qe, qt = qu.encode_queries_typed(enc, [question])   <span class="c"># qe[0]: [m,128]; qt[0]: 1 = token augmentation, 0 = còn lại</span></code></pre>
+<ul>
+  <li>Processor tự thêm tiền tố <code>"Query: "</code> và 10 token augmentation, như cách MTEB chấm.</li>
+  <li>Giữ <strong>mọi</strong> token có attention_mask = 1.</li>
+  <li>Hypernetwork cần nhãn loại token (0 / 1) làm đầu vào, vì vậy phải dùng <code>encode_queries_typed</code>, không dùng
+  <code>encode_queries</code>.</li>
+  <li>Câu hỏi quá 256 token sẽ bị dừng bởi một <code>assert</code>. App nên báo “câu hỏi quá dài” hoặc cắt bớt.</li>
+</ul>
+
+<h3>4b. M0 trên toàn kho → top-100</h3>
+<pre><code>@torch.no_grad()
+def m0_scores(q, pf, device, chunk_tok=2_000_000):
+    """q: [m,128]. pf: qu.Flat của kho trang. Trả về điểm MaxSim [số trang]."""
+    q = q.to(device, torch.float32)
+    lens = torch.from_numpy(pf.lengths())
+    page_of_tok = torch.repeat_interleave(torch.arange(len(pf)), lens)
+    best = torch.full((len(pf), q.shape[0]), -1e4, device=device)
+    for a in range(0, int(pf.off[-1]), chunk_tok):
+        b = min(a + chunk_tok, int(pf.off[-1]))
+        d = torch.from_numpy(np.asarray(pf.emb[a:b])).to(device, torch.float32)
+        s = d @ q.T                                                   <span class="c"># [b-a, m]</span>
+        idx = page_of_tok[a:b].to(device)[:, None].expand_as(s)
+        best.scatter_reduce_(0, idx, s, reduce="amax")                <span class="c"># max theo trang</span>
+    return best.sum(1).cpu()                                          <span class="c"># Σ_i max_j</span>
+
+s0 = m0_scores(qe[0], pf, "cuda")
+cand = torch.topk(s0, k=min(100, len(s0))).indices.tolist()</code></pre>
+<p>Hàm này đã được thử trên CPU: ra cùng điểm với <code>bl.maxsim_all</code> (bản “raw”), lệch dưới 1e-6. Khi đo trên benchmark,
+dự án lấy top-100 theo kiểu MTEB, trong đó trang ngắn được đệm vector 0. App không cần chi tiết này; chỉ cần biết thứ tự top-100
+có thể lệch rất nhỏ so với lúc đo.</p>
+
+<h3>4c. Xếp lại 100 trang bằng QT</h3>
+<p><strong>Cách khuyên dùng:</strong> gọi đúng hàm đã dùng để đo.</p>
+<pre><code>qf = qu.Flat.from_list(qe, [t.numpy() for t in qt])
+amp = torch.bfloat16 if device == "cuda" else None                  <span class="c"># như lúc đo; CPU thì None</span>
+s_qt = qu.rerank_scores(net, qf, [0], pf, [cand], device, amp)[0]   <span class="c"># mảng điểm theo thứ tự cand</span>
+order = [cand[j] for j in np.argsort(-s_qt, kind="stable")]</code></pre>
+<p><strong>Cùng phép tính, viết tường minh</strong> (dùng để hiểu, hoặc để tính vùng nổi bật ở mục 9):</p>
+<pre><code>with torch.no_grad():
+    Q = qe[0].to(device).float(); m = Q.shape[0]
+    out = net(Q[None], torch.ones(1, m, dtype=torch.bool, device=device), qt[0].long().to(device)[None])
+    T  = out["U"][0] @ out["V"][0].T          <span class="c"># kính riêng của câu hỏi, 128 × 128</span>
+    qn = out["qp"][0]                          <span class="c"># = q đã chuẩn hoá (QT không sửa câu hỏi)</span>
+    scores = []
+    for p in cand:
+        d   = pf.get(p).to(device).float()     <span class="c"># [n,128]</span>
+        td  = d @ T.T                           <span class="c"># T·d_j</span>
+        cos = (qn @ td.T) / td.norm(dim=-1).clamp_min(1e-6)       <span class="c"># [m, n]</span>
+        scores.append(cos.clamp(-1, 1).max(1).values.mean())      <span class="c"># (1/m) Σ_i max_j cos</span></code></pre>
+<p>Đã thử trên CPU với dữ liệu mô phỏng: hai cách cho cùng điểm, lệch 4e-8.</p>
+
+<!-- ============================================================ -->
+<h2 id="s9">9. Bước 5: hiển thị kết quả</h2>
+<h3>9.1 Tối thiểu</h3>
+<ul>
+  <li>Top-k trang (k = 5 hoặc 10). Mỗi trang hiện ảnh thu nhỏ, tên file, số trang và điểm.</li>
+  <li><strong>Thay đổi thứ hạng</strong> so với M0: ví dụ “↑3” nếu QT đẩy trang từ hạng 4 lên hạng 1. Có sẵn từ <code>s0</code> và <code>order</code>.</li>
+  <li>Điểm QT nằm trong khoảng [−1, 1] (trung bình cos), điểm M0 là tổng nên lớn hơn nhiều. Đừng so trực tiếp hai thang
+  này; chỉ so thứ hạng.</li>
+</ul>
+
+<h3>9.2 Vùng nổi bật trên trang <span class="tag">tuỳ chọn, chưa chạy thử trong dự án</span></h3>
+<p>Ý tưởng: với mỗi token câu hỏi loại 0 (bỏ 10 token augmentation), tìm mảnh trang mà nó chọn trong <code>max_j</code>, tức
+<code>argmax</code> của <code>cos</code> ở mục 4c. Mảnh nào được nhiều token chọn thì tô đậm. Dự án đã dùng đúng phép đo
+“token câu hỏi khớp vào đâu” để đối chiếu với vùng bằng chứng của ViDoRe.</p>
+<p>Để vẽ được, cần biết token thứ j của trang ứng với ô nào trên ảnh:</p>
+<ul>
+  <li>Embedding trang gồm cả token không phải ảnh (prompt), nên phải lấy mặt nạ token ảnh: chạy lại
+  <code>enc.proc.process_images([img])</code>, rồi lọc theo <code>attention_mask</code> giống lúc encode.</li>
+  <li>Lấy kích thước lưới ô: colpali-engine có <code>processor.get_image_mask(...)</code>,
+  <code>processor.get_n_patches(...)</code> và module <code>colpali_engine.interpretability</code>.</li>
+  <li>Hãy <strong>kiểm tra lại chữ ký các hàm này trong bản 0.3.18</strong>: phần này dự án chưa chạy.</li>
+  <li>ColQwen gộp 2 × 2 mảnh thành một token, nên lưới ô thô hơn ảnh gốc.</li>
+</ul>
+
+<h3>9.3 Mẩu chữ chứa đáp án <span class="tag">tuỳ chọn</span></h3>
+<ul>
+  <li>PDF có lớp chữ: <code>page.get_text("blocks")</code> của PyMuPDF cho các khối chữ kèm toạ độ. Chọn khối chồng lên vùng
+  nổi bật nhất và hiện vài dòng.</li>
+  <li>Ảnh scan: cần thêm OCR (ví dụ Tesseract) chỉ cho các trang top-k, không cần cho cả kho.</li>
+  <li>Kho là ViDoRe v3: corpus có sẵn cột markdown của từng trang.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="s10">10. API và giao diện gợi ý</h2>
+<table>
+  <tr><th>Endpoint</th><th>Vào</th><th>Ra</th></tr>
+  <tr><td><code>POST /index</code></td><td>file PDF / ảnh</td><td>số trang đã thêm; chạy nền, ghi nối vào chỉ mục</td></tr>
+  <tr><td><code>POST /search</code></td><td><code>{"question", "mode": "qt"|"m0", "k": 10}</code></td>
+      <td>danh sách <code>{"page_id","file","page_no","score","rank_m0","rank_qt","thumb_url"}</code></td></tr>
+  <tr><td><code>GET /page/{id}</code></td><td>—</td><td>ảnh trang (+ vùng nổi bật, mẩu chữ nếu có)</td></tr>
+</table>
+<p>Giao diện: một ô nhập câu hỏi, công tắc <strong>M0 / QT</strong>, chọn model (mặc định ColQwen2.5) và lưới kết quả. Prototype
+nhanh nhất là Gradio (<code>gr.Textbox</code> + <code>gr.Radio</code> + <code>gr.Gallery</code>). Nếu cần web thật thì dùng
+FastAPI + một trang HTML. Nạp encoder, kính và chỉ mục <strong>một lần</strong> lúc khởi động, không nạp lại cho mỗi câu hỏi.</p>
+
+<!-- ============================================================ -->
+<h2 id="s11">11. Kiểm tra app chạy đúng</h2>
+<table>
+  <tr><th>#</th><th>Phép kiểm</th><th>Đạt khi</th></tr>
+  <tr><td>1</td><td>Encoder đã áp adapter</td><td><code>bl.Encoder</code> khởi tạo không lỗi; log in <code>cos(base, sau merge)</code> &lt; 0,999</td></tr>
+  <tr><td>2</td><td>Không có NaN</td><td>Không có <code>FloatingPointError</code>. ColQwen phải chạy bf16; fp16 ra NaN/Inf trên GPU L4</td></tr>
+  <tr><td>3</td><td><strong>Nạp <code>initial.pt</code> (T = I) thay cho checkpoint đã train</strong></td><td>Thứ tự QT trùng <strong>hoàn toàn</strong> thứ tự M0 trên top-100 (đã thử trên CPU: trùng, lệch điểm cỡ 1e-4 sau khi nhân m)</td></tr>
+  <tr><td>4</td><td>Checkpoint đã train thực sự đổi thứ hạng</td><td>Với vài chục câu hỏi, có câu mà <code>order</code> khác thứ tự M0</td></tr>
+  <tr><td>5</td><td>Tái lập một corpus ViDoRe v3 <span class="tag">tuỳ chọn</span></td><td>Chạy câu hỏi + qrels của một corpus, tính nDCG@10 (gain tuyến tính) của M0 và QT. Chênh QT − M0 nên cùng cỡ với số đo của dự án trên corpus đó (không trùng tuyệt đối, vì top-100 không đệm kiểu MTEB)</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="s12">12. Lỗi hay gặp và giới hạn</h2>
+<div class="box warn">
+<ul style="margin:0">
+  <li><strong>Nạp adapter sai:</strong> nạp ColPali/ColQwen bằng <code>from_pretrained</code> thông thường với transformers 5.14.1
+  thì tên khoá adapter không khớp, và model chạy bản base mà không báo lỗi. Dùng <code>vidore_bl.Encoder</code>.</li>
+  <li><strong>ColPali tốn VRAM:</strong> mặc định model tính logits cho 257 nghìn từ ở mọi token. <code>Encoder</code> đã truyền
+  <code>logits_to_keep=1</code>; tự viết encoder thì phải giữ tham số này.</li>
+  <li><strong>Quên <code>net.eval()</code>:</strong> dropout làm điểm thay đổi giữa các lần chạy.</li>
+  <li><strong>Sai nhãn loại token câu hỏi:</strong> hypernetwork vẫn chạy nhưng sinh kính lệch so với lúc train. Dùng
+  <code>encode_queries_typed</code>.</li>
+  <li><strong>Lệch checkpoint với model:</strong> kính ColQwen áp lên embedding ColPali vẫn ra số nhưng vô nghĩa. Nên lưu tên
+  model kèm chỉ mục và kiểm tra lúc khởi động.</li>
+  <li><strong><code>torch.load(..., weights_only=False)</code></strong> chạy được code trong file, nên chỉ nạp checkpoint của dự án.</li>
+</ul></div>
+<p><strong>Giới hạn đã biết:</strong></p>
+<ul>
+  <li>Kính được train trên dữ liệu tiếng Anh (ColPali train set + VDR tiếng Anh), 1 seed. Câu hỏi tiếng Việt vẫn chạy được
+  qua model gốc, nhưng chưa được đo.</li>
+  <li>Số ở mục 3 là trên ViDoRe v3. Kho tài liệu của app khác phân bố thì kết quả có thể khác.</li>
+  <li>M0 toàn kho chấm mọi token của mọi trang, nên thời gian tăng tuyến tính theo kích thước kho. Kho vài chục nghìn trang trên GPU
+  vẫn ổn (ước lượng). Kho lớn hơn thì xem mục 13.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="s13">13. Mở rộng (tuỳ chọn)</h2>
+<ul>
+  <li><strong>Sinh câu trả lời:</strong> đưa 1–3 trang top đầu (ảnh) và câu hỏi cho một mô hình thị giác–ngôn ngữ để viết câu trả lời
+  kèm trích dẫn số trang. Phần tìm trang vẫn như trên.</li>
+  <li><strong>Kho lớn:</strong> lọc tầng 1 bằng chỉ mục xấp xỉ (ví dụ kiểu PLAID, hoặc gộp bớt token trang), rồi vẫn để QT xếp lại top-100.</li>
+  <li><strong>Cache:</strong> lưu kính T của các câu hỏi lặp lại (128 × 128 số thực, rất nhỏ).</li>
+  <li><strong>Chế độ “cả hai”:</strong> hiện song song cột M0 và cột QT để người dùng thấy kính đổi gì.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="s14">14. Phụ lục: code tham chiếu đầy đủ</h2>
+<details open>
+<summary>app_core.py: tìm kiếm M0 + QT (không gồm giao diện)</summary>
+<pre><code>import sys, json, numpy as np, torch
+sys.path.insert(0, "baselines")              <span class="c"># chứa vidore_bl.py, qmv_update.py của dự án</span>
+import vidore_bl as bl, qmv_update as qu
+
+CKPT = {"colqwen2.5": "QT_tau07_s0/last.pt", "colpali": "QT_tau07_s0/best.pt", "colsmol": "QT_tau07_s0/best.pt"}
+DTYPE = {"colqwen2.5": torch.bfloat16, "colpali": torch.float16, "colsmol": torch.float16}
+
+
+class SearchEngine:
+    def __init__(self, model, base_dir, adapter_dir, ckpt_dir, index_prefix, device="cuda"):
+        self.model, self.device = model, device
+        self.enc = bl.Encoder(model, base_dir, adapter_dir, device=device, dtype=DTYPE[model])
+        st = torch.load(f"{ckpt_dir}/{CKPT[model]}", map_location="cpu", weights_only=False)
+        assert st["kind"] == "QT" and st["step"] >= 0
+        self.net = qu.build_net("QT", torch.eye(128), qu.CFG["model"])
+        self.net.load_state_dict(st["model"])
+        self.net.to(device).eval()
+        self.pf = qu.Flat.load(index_prefix)                         <span class="c"># mmap</span>
+        self.meta = json.load(open(index_prefix + "_meta.json", encoding="utf-8"))
+        assert len(self.meta) == len(self.pf)
+        lens = torch.from_numpy(self.pf.lengths())
+        self.page_of_tok = torch.repeat_interleave(torch.arange(len(self.pf)), lens)
+        self.amp = torch.bfloat16 if torch.device(device).type == "cuda" else None
+
+    @torch.no_grad()
+    def m0(self, q, chunk_tok=2_000_000):
+        q = q.to(self.device, torch.float32)
+        best = torch.full((len(self.pf), q.shape[0]), -1e4, device=self.device)
+        N = int(self.pf.off[-1])
+        for a in range(0, N, chunk_tok):
+            b = min(a + chunk_tok, N)
+            d = torch.from_numpy(np.asarray(self.pf.emb[a:b])).to(self.device, torch.float32)
+            s = d @ q.T
+            idx = self.page_of_tok[a:b].to(self.device)[:, None].expand_as(s)
+            best.scatter_reduce_(0, idx, s, reduce="amax")
+        return best.sum(1).cpu().numpy()
+
+    def search(self, question, mode="qt", k=10, R=100):
+        qe, qt = qu.encode_queries_typed(self.enc, [question])
+        if qe[0].shape[0] > qu.CFG["model"]["max_len"]:
+            raise ValueError("câu hỏi quá dài (> 256 token)")
+        s0 = self.m0(qe[0])
+        cand = np.argsort(-s0, kind="stable")[:R].tolist()
+        rank_m0 = {p: r + 1 for r, p in enumerate(cand)}
+        if mode == "m0":
+            order, score = cand, {p: float(s0[p]) for p in cand}
+        else:
+            qf = qu.Flat.from_list(qe, [t.numpy() for t in qt])
+            s = qu.rerank_scores(self.net, qf, [0], self.pf, [cand], self.device, self.amp)[0]
+            order = [cand[j] for j in np.argsort(-s, kind="stable")]
+            score = {p: float(v) for p, v in zip(cand, s)}
+        return [dict(**self.meta[p], score=score[p], rank_m0=rank_m0[p], rank=r + 1)
+                for r, p in enumerate(order[:k])]
+
+
+<span class="c"># Dùng:
+# eng = SearchEngine("colqwen2.5", BASE, ADAPTER, "ckpt/colqwen2.5", "index/pages")
+# for hit in eng.search("What was the total revenue in Q3 2023?", mode="qt"):
+#     print(hit["rank"], f"(M0: {hit['rank_m0']})", hit["file"], "trang", hit["page_no"], round(hit["score"], 4))</span></code></pre>
+</details>
+
+<details>
+<summary>Kiểm tra số 3 (T = I phải cho đúng thứ tự M0)</summary>
+<pre><code>st0 = torch.load("ckpt/colqwen2.5/QT_tau07_s0/initial.pt", map_location="cpu", weights_only=False)
+assert st0["step"] == -1                       <span class="c"># checkpoint khởi tạo</span>
+eng.net.load_state_dict(st0["model"])
+for q in ["revenue in 2023", "chart of energy consumption by country"]:
+    a = [h["page_id"] for h in eng.search(q, mode="m0", k=100)]
+    b = [h["page_id"] for h in eng.search(q, mode="qt", k=100)]
+    assert a == b, q
+<span class="c"># nạp lại checkpoint đã train sau khi kiểm xong</span></code></pre>
+</details>
+
+<p class="sub" style="margin-top:28px">Nguồn số liệu: notebook 18 / 19 của dự án (Bảng 1 ViDoRe v3, CI theo cụm câu hỏi) và
+phân tích theo câu từ output notebook 22. Các phần ghi “tuỳ chọn, chưa chạy thử” là gợi ý, chưa được kiểm trong dự án.</p>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,101 @@
+\clearpage
+\subsection{MMDocIR results}
+\label{sec:mmd-results}
+\subsubsection{Ranking and coverage}
+For each of the 1{,}658 questions, both methods rank every page of the given document. We use the QT runs specified in Section~\ref{sec:mmd-setup}. Test nDCG@10 determined the choice of run for each backbone, so the differences describe those runs.
+
+\begin{table}[H]
+\centering
+\caption{MMDocIR micro nDCG@10 with 95\% document bootstrap intervals.}
+\label{tab:mmd-main}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrcr@{}}
+\toprule
+Backbone & M0 & QT & $\Delta$ & 95\% CI & W/T/L \\
+\midrule
+ColQwen2.5 & 78.90 & 79.48 & $+0.58$ & $[+0.09, +1.10]$ & 147/1370/141 \\
+\addlinespace[3pt]
+ColPali & 74.39 & 74.33 & $-0.06$ & $[-0.58, +0.46]$ & 154/1359/145 \\
+\addlinespace[3pt]
+ColSmol & 76.07 & 76.64 & $+0.57$ & $[-0.01, +1.16]$ & 224/1238/196 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+QT improves mean nDCG@10 by 0.58 points for ColQwen2.5 and 0.57 for ColSmol. ColPali loses 0.06 points. Only the interval for ColQwen2.5 lies entirely above zero. The corresponding changes across all seeds are $+0.27$, $-0.20$ and $+0.27$ points in the order of Table~\ref{tab:mmd-main}. All three intervals in that comparison include zero (Table~\ref{tab:mmd-four}).
+
+\begin{table}[H]
+\centering
+\caption{MMDocIR macro recall across ten domains. Each cell gives M0 / QT ($\Delta$).}
+\label{tab:mmd-recall}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccc@{}}
+\toprule
+Backbone & Recall@1 & Recall@3 & Recall@5 \\
+\midrule
+ColQwen2.5 & 60.90 / 62.47 ($+1.57$) & 80.26 / 81.08 ($+0.82$) & 86.01 / 85.49 ($-0.52$) \\
+\addlinespace[3pt]
+ColPali & 56.22 / 55.67 ($-0.55$) & 76.02 / 76.73 ($+0.71$) & 82.46 / 82.83 ($+0.38$) \\
+\addlinespace[3pt]
+ColSmol & 56.90 / 58.50 ($+1.60$) & 76.92 / 76.34 ($-0.58$) & 83.26 / 82.85 ($-0.41$) \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\textbf{First place and top-five coverage.} ColQwen2.5 and ColSmol improve macro Recall@1 but lose 0.52 and 0.41 points in macro Recall@5. Their micro Recall@5 also falls, by 0.44 and 0.06 points (Table~\ref{tab:mmd-micro}). Moving a relevant page from third to first can improve the top result without bringing another relevant page into the top five.
+
+The direction of the change also depends on the backbone. ColPali loses 0.55 points in macro Recall@1 but gains 0.71 in Recall@3 and 0.38 in Recall@5. For questions with several relevant pages, a better first result and greater coverage of the evidence are distinct outcomes.
+
+\newpage
+\subsubsection{Where the rankings change}
+Table evidence and Repeated false positives together account for 719 questions (43.37\%). Both groups gain more than Other in nDCG@10 on each backbone. Table~\ref{tab:mmd-detail} gives the intervals and per-question counts.
+
+\begin{table}[H]
+\centering
+\caption{MMDocIR micro $\Delta$ nDCG@10 by group. The groups use M0 rankings and relevance labels.}
+\label{tab:mmd-groups}
+\small
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.10}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Group & Count & Share & ColQwen2.5 & ColPali & ColSmol \\
+\midrule
+Table evidence & 314 & 18.94\% & $+1.66$ & $+0.30$ & $+1.42$ \\
+\addlinespace[3pt]
+Repeated false positives & 405 & 24.43\% & $+0.67$ & $+0.16$ & $+0.54$ \\
+\addlinespace[3pt]
+Other & 939 & 56.63\% & $+0.18$ & $-0.27$ & $+0.29$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\textbf{Table evidence.} Similar financial tables may differ in a single row or year. For a question about Activision Blizzard's interest coverage ratio in fiscal 2019, the highest-ranked relevant page moves from rank 12 to 6 on ColQwen2.5, 4 to 3 on ColPali and 12 to 2 on ColSmol. Emphasizing the requested measure could help distinguish similar tables (TM1).
+
+\textbf{Repeated false positives.} The 405 questions span 72 documents and ten domains. They yield 523 question--page pairs involving 155 distinct pages. We track each pair on all three backbones, even when only two flagged the page. On the third, the page can enter the top three.
+
+\begin{table}[H]
+\centering
+\caption{Rank changes for the 523 question--page pairs. The last two columns count crossings of the top-three boundary. Test scores determined the QT runs.}
+\label{tab:mmd-false-positives}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Backbone & Dropped & Unchanged & Rose & Left top 3 & Entered top 3 \\
+\midrule
+ColQwen2.5 & 73 & 398 & 52 & 23 & 10 \\
+ColPali & 66 & 395 & 62 & 25 & 8 \\
+ColSmol & 117 & 326 & 80 & 54 & 16 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+For a question asking for the date at the top of page 1, M0 ranked page 3 first on ColQwen2.5 and ColSmol. On ColQwen2.5, QT moved page 3 down to fourth and page 1 up from fourth to second. On ColSmol, page 3 fell to third and page 1 rose from fourteenth to first. On ColPali, page 3 stayed tenth while page 1 rose from fifth to first.
+
+More false positives left the top three than entered on each backbone. To assess noise suppression (TM2), Section~\ref{sec:mmd-control} compares pages at the same starting rank.

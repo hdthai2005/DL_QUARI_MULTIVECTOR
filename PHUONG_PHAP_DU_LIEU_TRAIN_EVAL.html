@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QMVU và QT: dữ liệu, huấn luyện và đánh giá</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+<style>
+  :root{
+    --ink:#1d1d1f; --muted:#5d5d63; --rule:#c9c6bd; --paper:#fdfcf9; --accent:#7a3b1e;
+    --box:#f5f2ea; --boxrule:#d8d1bf; --note:#eef2f6; --noterule:#b9c6d4;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);
+       font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-size:17.5px;line-height:1.62;
+       font-optical-sizing:auto;text-rendering:optimizeLegibility;hyphens:auto}
+  .wrap{display:grid;grid-template-columns:250px minmax(0,780px);gap:56px;max-width:1120px;margin:0 auto;padding:56px 28px 96px}
+  nav{position:sticky;top:32px;align-self:start;font-family:"Source Sans 3",Arial,sans-serif;font-size:14px;line-height:1.45}
+  nav .t{font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px;color:var(--muted);margin-bottom:10px}
+  nav ol{list-style:none;margin:0;padding:0}
+  nav li{margin:5px 0}
+  nav li.sub{padding-left:14px;font-size:13px}
+  nav a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent}
+  nav a:hover{border-bottom-color:var(--rule)}
+  @media (max-width:960px){.wrap{grid-template-columns:1fr}nav{position:static}}
+  header{border-bottom:1.5px solid var(--ink);padding-bottom:18px;margin-bottom:28px}
+  h1{font-weight:700;font-size:31px;line-height:1.22;margin:0 0 10px;letter-spacing:-.005em}
+  .sub{color:var(--muted);font-size:16px;margin:0}
+  .meta{font-family:"Source Sans 3",Arial,sans-serif;font-size:13.5px;color:var(--muted);margin-top:12px}
+  h2{font-size:23px;font-weight:700;margin:52px 0 12px;padding-top:8px;border-top:1px solid var(--rule)}
+  h3{font-size:18.5px;font-weight:600;margin:30px 0 8px}
+  h4{font-size:16.5px;font-weight:600;font-style:italic;margin:22px 0 6px}
+  p{margin:0 0 14px;text-align:justify}
+  a{color:var(--accent)}
+  code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.84em;background:#efece4;padding:1px 4px;border-radius:3px}
+  .katex{font-size:1.06em}
+  .katex-display{margin:16px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+  ul,ol.body{margin:0 0 14px;padding-left:24px}
+  li{margin:4px 0}
+  table{border-collapse:collapse;width:100%;margin:14px 0 20px;font-size:15.5px;line-height:1.45}
+  caption{caption-side:top;text-align:left;font-size:14.5px;color:var(--muted);padding-bottom:6px}
+  thead th{border-top:1.5px solid var(--ink);border-bottom:1px solid var(--ink);font-weight:600;text-align:left;padding:6px 10px}
+  tbody td{padding:5px 10px;vertical-align:top;border-bottom:1px solid #e6e2d8}
+  tbody tr:last-child td{border-bottom:1.5px solid var(--ink)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .box{background:var(--box);border-left:3px solid var(--boxrule);padding:12px 16px;margin:16px 0 20px}
+  .box .lab{font-family:"Source Sans 3",Arial,sans-serif;font-size:12.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+  .box p:last-child{margin-bottom:0}
+  .note{background:var(--note);border-left:3px solid var(--noterule);padding:10px 16px;margin:16px 0 20px;font-size:16px}
+  .note p:last-child{margin-bottom:0}
+  figure{margin:22px 0 26px}
+  figure img{width:100%;height:auto;display:block;border:1px solid #e3dfd5;background:#fff}
+  figcaption{font-size:14.5px;color:var(--muted);margin-top:8px;text-align:justify}
+  figcaption b{color:var(--ink)}
+  .eqlist td{border-bottom:1px solid #e6e2d8}
+  .small{font-size:14.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav>
+  <div class="t">Mục lục</div>
+  <ol>
+    <li><a href="#s1">1. Bài toán</a></li>
+    <li><a href="#s2">2. Nền tảng: multi-vector và MaxSim</a></li>
+    <li><a href="#s3">3. Ý tưởng: kính riêng cho từng câu hỏi</a></li>
+    <li><a href="#s4">4. Kiến trúc QMVU và QT</a></li>
+    <li><a href="#s5">5. Dữ liệu</a></li>
+    <li class="sub"><a href="#s51">5.1 ViDoRe v3</a></li>
+    <li class="sub"><a href="#s52">5.2 MMDocIR</a></li>
+    <li><a href="#s6">6. Huấn luyện</a></li>
+    <li class="sub"><a href="#s61">6.1 Chuẩn bị trước</a></li>
+    <li class="sub"><a href="#s62">6.2 Batch</a></li>
+    <li class="sub"><a href="#s63">6.3 Hàm mất mát</a></li>
+    <li class="sub"><a href="#s64">6.4 Tối ưu và tham số</a></li>
+    <li class="sub"><a href="#s65">6.5 Validation và chọn checkpoint</a></li>
+    <li><a href="#s7">7. Đánh giá</a></li>
+    <li class="sub"><a href="#s71">7.1 Thước đo</a></li>
+    <li class="sub"><a href="#s72">7.2 Giao thức ViDoRe v3</a></li>
+    <li class="sub"><a href="#s73">7.3 Giao thức MMDocIR</a></li>
+    <li class="sub"><a href="#s74">7.4 Khoảng tin cậy</a></li>
+    <li><a href="#s8">8. Các công thức cần nhớ</a></li>
+    <li><a href="#s9">9. So sánh với QuARI gốc</a></li>
+    <li class="sub"><a href="#s91">9.1 Những gì giữ nguyên</a></li>
+    <li class="sub"><a href="#s92">9.2 Những điểm khác</a></li>
+    <li><a href="#s10">10. Phụ lục</a></li>
+  </ol>
+</nav>
+
+<main>
+<header>
+  <h1>Kính riêng cho từng câu hỏi trong truy hồi đa vector:<br>dữ liệu, huấn luyện và đánh giá QMVU và QT</h1>
+  <p class="sub">Tài liệu kỹ thuật, trình bày từ đầu, không giả định người đọc đã biết các tài liệu trước của dự án.</p>
+  <div class="meta">Cập nhật 21/12/2026 · Đối chiếu với mã nguồn <code>baselines/qmv_update.py</code>, <code>baselines/vidore_bl.py</code>, <code>baselines/mmdocir.py</code>, <code>baselines/mmdocir_train.py</code></div>
+</header>
+
+<!-- ===================================================================== -->
+<h2 id="s1">1. Bài toán</h2>
+
+<p>Người dùng gõ một <b>câu hỏi bằng chữ</b>, ví dụ <i>“Doanh thu năm 2023 của ACME là bao nhiêu?”</i>. Hệ thống phải tìm trong một kho tài liệu (báo cáo, slide, bài báo đã chuyển thành <b>ảnh từng trang</b>) những trang chứa câu trả lời và xếp chúng lên đầu. Bài toán này gọi là <i>visual document retrieval</i>: tài liệu được đọc trực tiếp từ ảnh trang, không qua bước OCR.</p>
+
+<div class="box">
+  <div class="lab">Ký hiệu</div>
+  <p>Kho gồm các trang $p \in \mathcal{P}$. Mỗi câu hỏi $q$ có tập trang đúng $G(q) \subseteq \mathcal{P}$, kèm mức liên quan $\mathrm{rel}(q,p) \ge 1$ cho mỗi $p \in G(q)$ (các trang khác có mức $0$). Hệ thống cho mỗi cặp $(q,p)$ một điểm $s(q,p)$ và trả về các trang theo điểm giảm dần.</p>
+</div>
+
+<p>Dự án giữ nguyên một bộ truy hồi đã huấn luyện sẵn và <b>chỉ học thêm một mạng nhỏ</b>. Mạng này đọc câu hỏi và sinh ra một phép biến đổi tuyến tính dùng để “nhìn lại” các trang theo cách phù hợp với chính câu hỏi đó. Ý tưởng lấy từ QuARI (Xing và cộng sự, NeurIPS 2025, arXiv:2505.21647). QuARI được thiết kế cho mô hình một vector như CLIP; dự án đưa nó sang mô hình đa vector.</p>
+
+<!-- ===================================================================== -->
+<h2 id="s2">2. Nền tảng: biểu diễn đa vector và MaxSim</h2>
+
+<h3>2.1 Bộ mã hoá đa vector họ ColPali</h3>
+
+<p>Mô hình một vector nén cả trang thành một vector duy nhất. Mô hình <b>đa vector</b> (multi-vector) thì giữ lại nhiều vector:</p>
+<ul>
+  <li><b>Trang:</b> ảnh trang được chia thành các ô nhỏ (<i>patch</i>). Ảnh đi qua bộ mã hoá ảnh, rồi qua một mô hình ngôn ngữ, rồi qua một phép chiếu tuyến tính xuống 128 chiều. Kết quả là một vector cho mỗi patch: $D = (d_1,\dots,d_n)$, $d_j \in \mathbb{R}^{128}$.</li>
+  <li><b>Câu hỏi:</b> câu hỏi đi qua cùng mô hình ngôn ngữ và cùng phép chiếu, cho một vector cho mỗi token: $Q = (q_1,\dots,q_m)$, $q_i \in \mathbb{R}^{128}$.</li>
+  <li>Mọi vector đều được chuẩn hoá về độ dài 1: $\lVert q_i\rVert = \lVert d_j\rVert = 1$.</li>
+</ul>
+
+<p>Dự án dùng ba bộ mã hoá. Cả ba được <b>đóng băng</b> trong suốt dự án: không có trọng số nào của chúng bị thay đổi.</p>
+
+<table>
+  <caption>Bảng 1. Ba bộ mã hoá đa vector (backbone)</caption>
+  <thead><tr><th>Tên</th><th>Kích thước</th><th>Độ chính xác khi chạy</th><th>Ghi chú</th></tr></thead>
+  <tbody>
+    <tr><td>ColQwen2.5-v0.2</td><td>khoảng 3 tỉ tham số</td><td>bfloat16</td><td>Tối đa 768 vector patch mỗi trang; fp16 cho NaN trên GPU L4</td></tr>
+    <tr><td>ColPali v1.3</td><td>khoảng 3 tỉ tham số</td><td>float16</td><td>Dựa trên PaliGemma</td></tr>
+    <tr><td>ColSmol-256M</td><td>256 triệu tham số</td><td>float16</td><td>Mô hình nhỏ nhất</td></tr>
+  </tbody>
+</table>
+
+<p>Câu hỏi được thêm tiền tố <code>Query: </code> trước khi mã hoá. Ở ColQwen2.5, câu hỏi còn có thêm 10 <i>token đệm</i> (augmentation token). Token đệm cũng sinh ra vector và cũng tham gia tính điểm như token chữ.</p>
+
+<h3>2.2 MaxSim (late interaction)</h3>
+
+<p>Điểm của một trang được tính bằng <b>MaxSim</b>: mỗi token câu hỏi tìm patch giống nó nhất trên trang, rồi lấy trung bình các giá trị lớn nhất đó.</p>
+
+$$ s_0(q,p) \;=\; \frac{1}{m}\sum_{i=1}^{m}\;\max_{1\le j\le n}\; q_i^{\top} d_j . \tag{1}$$
+
+<p>Vì các vector có độ dài 1 nên $q_i^\top d_j = \cos(q_i,d_j)$. Trong tài liệu này, $s_0$ được gọi là <b>M0</b>. Đây là cách chấm gốc, là mốc để so sánh. Cách chấm của thư viện MTEB dùng tổng thay vì trung bình; hai cách cho cùng một thứ tự xếp hạng.</p>
+
+<div class="note">
+  <p><b>Điểm yếu của MaxSim.</b> Phép $\max_j$ chỉ cần <i>một</i> patch khớp tốt là đủ. Một trang sai, ví dụ trang ghi doanh thu năm 2022 thay vì 2023, vẫn có thể được điểm cao nếu mọi token đều tìm được một patch na ná ở đâu đó. Mọi token cũng có trọng số như nhau, nên MaxSim không biết rằng với câu hỏi này, con số năm mới là chi tiết quyết định.</p>
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="s3">3. Ý tưởng: một “kính” riêng cho từng câu hỏi</h2>
+
+<p>Thay vì so sánh $q_i$ với $d_j$ trực tiếp, ta cho một mạng nhỏ $H_\theta$ đọc câu hỏi và sinh ra một ma trận $T_q \in \mathbb{R}^{128\times 128}$. Ma trận này được áp lên <b>mọi patch của mọi trang</b> trước khi so sánh. Có thể hình dung $T_q$ như một chiếc kính: với câu hỏi này, kính phóng to những chiều có ích (ví dụ chiều mã hoá năm) và làm mờ những chiều gây nhiễu.</p>
+
+<p>Dự án có hai biến thể. Cả hai dùng chung mạng $H_\theta$.</p>
+
+<table>
+  <caption>Bảng 2. Hai kiến trúc chính</caption>
+  <thead><tr><th>Biến thể</th><th>Sửa vector câu hỏi?</th><th>Sinh kính $T_q$?</th><th>Hàm điểm</th></tr></thead>
+  <tbody>
+    <tr><td><b>QMVU</b> (Query-specific Multi-Vector Update)</td><td>Có: $q_i \to q_i'$</td><td>Có</td><td>$\frac{1}{m}\sum_i \max_j \cos(q_i',\,T_q d_j)$</td></tr>
+    <tr><td><b>QT</b> (chỉ kính)</td><td>Không: $q_i' = q_i$</td><td>Có</td><td>$\frac{1}{m}\sum_i \max_j \cos(q_i,\,T_q d_j)$</td></tr>
+  </tbody>
+</table>
+
+<h3>3.1 Vì sao phải chuẩn hoá $T_q d_j$</h3>
+
+<p>Nếu không chuẩn hoá, kính trên trang tương đương với việc sửa câu hỏi:</p>
+$$ q_i^{\top}\,(T_q d_j) \;=\; (T_q^{\top} q_i)^{\top} d_j . \tag{2}$$
+<p>Khi đó chỉ cần thay $q_i$ bằng $T_q^\top q_i$ là được đúng cùng điểm, và kính không đóng góp gì thêm. Khi chia cho độ dài $\lVert T_q d_j\rVert$, mỗi patch có một mẫu số riêng:</p>
+$$ \cos(q_i, T_q d_j) \;=\; \frac{q_i^{\top} T_q d_j}{\lVert q_i\rVert\,\lVert T_q d_j\rVert}. \tag{3}$$
+<p>Mẫu số này phụ thuộc vào từng patch, nên nó có thể làm thay đổi patch nào thắng trong phép $\max_j$. Đây chính là cơ chế cốt lõi của QuARI.</p>
+
+<h3>3.2 Bất biến khi quay đồng thời</h3>
+
+<p>Với mọi ma trận trực giao $R$ ($R^\top R = I$):</p>
+$$ \cos(R q_i',\, R\,T_q d_j) \;=\; \frac{q_i'^{\top} R^\top R\, T_q d_j}{\lVert R q_i'\rVert\,\lVert R T_q d_j\rVert} \;=\; \cos(q_i',\, T_q d_j). \tag{4}$$
+<p>Hệ quả: QMVU có thể quay đồng thời vector câu hỏi và kính mà không đổi điểm, thứ hạng hay giá trị hàm mất mát, nên lời giải của QMVU không duy nhất. QT cố định $q_i' = q_i$, nên chỉ còn các phép quay thoả $R q_i = q_i$ với mọi token. Đây là một tính chất toán học đã chứng minh. Bản thân nó không giải thích vì sao QT và QMVU cho kết quả khác nhau.</p>
+
+<!-- ===================================================================== -->
+<h2 id="s4">4. Kiến trúc QMVU và QT</h2>
+
+<figure>
+  <img src="figures/qmvu_architecture.svg" alt="Kiến trúc QMVU">
+  <figcaption><b>Hình 1.</b> Kiến trúc QMVU. <i>Trái:</i> bộ mã hoá đa vector đóng băng sinh vector câu hỏi $Q$ và vector patch $D$. <i>Giữa:</i> mạng thích nghi $H_\theta$ sinh vector câu hỏi mới $q'$ và kính $T_q = UV^\top$. <i>Phải:</i> MaxSim trên các patch đã biến đổi và chuẩn hoá. QT giống hệt, chỉ bỏ nhánh MLP$_q$ ($q' = q$).</figcaption>
+</figure>
+
+<h3>4.1 Đầu vào của mạng thích nghi</h3>
+
+<p>Khi huấn luyện, mỗi vector câu hỏi được cộng thêm nhiễu trước khi đưa vào mạng:</p>
+$$ \tilde q_i = q_i + \sigma\,u\,\varepsilon_i,\qquad u \sim \mathcal{U}[0,1]\ \text{(một giá trị cho cả câu)},\quad \varepsilon_i \sim \mathcal{N}(0, I_{128}),\quad \sigma = 0{,}1. \tag{5}$$
+<p>Nhiễu <b>chỉ đi vào mạng</b>. Phép tính điểm vẫn dùng $q_i$ sạch. Lúc đánh giá thì không có nhiễu. Mục đích là chống học thuộc: mạng phải sinh kính ổn định khi câu hỏi thay đổi nhẹ.</p>
+
+<p>Mỗi token câu hỏi được chiếu lên không gian ẩn $d_h = 256$:</p>
+$$ x_i \;=\; \mathrm{LN}\!\big(W_2\,\mathrm{GELU}(W_1 \tilde q_i)\big) \;+\; e^{\mathrm{pos}}_i \;+\; e^{\mathrm{type}}(\tau_i), \tag{6}$$
+<p>với $e^{\mathrm{pos}}_i$ là embedding vị trí học được (tối đa 256 vị trí) và $e^{\mathrm{type}}(\tau_i)$ là embedding loại token ($\tau_i$ là chữ hoặc token đệm).</p>
+
+<h3>4.2 Token nhân tử và vòng lặp tinh chỉnh</h3>
+
+<p>Kính được tham số hoá dạng tích $T_q = U V^\top$, với $U, V \in \mathbb{R}^{128\times r}$ và hạng $r = 128$. Cột thứ $k$ của $U$ và của $V$ được sinh từ một token riêng, gọi là <b>token nhân tử</b>. Có $2r = 256$ token như vậy, khởi tạo bằng</p>
+$$ f^{(0)}_k \;=\; e^{\mathrm{type}}(\text{U hoặc V}) + e^{\mathrm{idx}}_k,\qquad k = 1,\dots,2r. \tag{7}$$
+
+<p>Một Transformer encoder $\mathrm{Enc}$ (4 lớp, $d_h = 256$, 8 head, FFN 1024, pre-LayerNorm, GELU, dropout 0,1) được gọi lặp $L = 4$ lần. Ở mỗi vòng $t$, các token câu hỏi đóng vai trò điều kiện; các token nhân tử được thay bằng đầu ra của vòng trước:</p>
+$$ \big[\,H^{(t)} \;;\; F^{(t)}\,\big] \;=\; \mathrm{Enc}\Big(\big[\,X + e^{\mathrm{step}}_t \;;\; F^{(t-1)}\,\big]\Big),\qquad t = 1,\dots,L. \tag{8}$$
+<p>Ở đây $X = (x_1,\dots,x_m)$, $e^{\mathrm{step}}_t$ là embedding của vòng lặp, và các vị trí đệm của câu hỏi bị che bằng mặt nạ.</p>
+
+<h3>4.3 Giải mã thành vector câu hỏi mới và kính</h3>
+
+<p>Ba bộ giải mã cùng dạng $\mathrm{MLP}(z) = W_b\,\mathrm{GELU}(W_a\,\mathrm{LN}(z))$, $256 \to 256 \to 128$:</p>
+$$ \Delta_i = \mathrm{MLP}_q\big(h^{(L)}_i\big),\qquad q_i' = \frac{q_i + \Delta_i}{\lVert q_i + \Delta_i\rVert}, \tag{9}$$
+$$ U = P + \big[\mathrm{MLP}_u(f^{(L)}_1),\dots,\mathrm{MLP}_u(f^{(L)}_r)\big], \tag{10a}$$
+$$ V = P + \big[\mathrm{MLP}_v(f^{(L)}_{r+1}),\dots,\mathrm{MLP}_v(f^{(L)}_{2r})\big], \tag{10b}$$
+$$ T_q = U V^{\top}. \tag{11}$$
+<p>Với QT, phương trình (9) được thay bằng $q_i' = q_i$; bộ giải mã $\mathrm{MLP}_q$ vẫn có trong mạng nhưng không được huấn luyện.</p>
+
+<h3>4.4 Khởi tạo: bắt đầu đúng bằng MaxSim</h3>
+
+<p>$P \in \mathbb{R}^{128\times128}$ là cơ sở trực giao gồm các vector riêng của ma trận mô-men bậc hai của vector patch, ước lượng trên 200.000 vector lấy ngẫu nhiên từ dữ liệu huấn luyện:</p>
+$$ M = \frac{1}{N}\sum_{k=1}^{N} d_k d_k^{\top} = P\,\Lambda\,P^{\top},\qquad P P^\top = I. \tag{12}$$
+<p>Lớp cuối của cả ba bộ giải mã được khởi tạo bằng $0$. Do đó lúc bắt đầu $\Delta_i = 0$, $U = V = P$, nên</p>
+$$ T_q = P P^\top = I,\qquad q_i' = q_i \quad\Longrightarrow\quad s_\theta(q,p) = s_0(q,p). \tag{13}$$
+<p>Mô hình chưa huấn luyện cho <b>đúng điểm của MaxSim</b>. Mọi khác biệt so với M0 đều đến từ quá trình học. Đây cũng là một phép kiểm tra cài đặt: chấm bằng checkpoint khởi tạo phải tái tạo đúng thứ hạng của M0.</p>
+
+<h3>4.5 Hàm điểm và cách tính hiệu quả</h3>
+
+$$ s_\theta(q,p) \;=\; \frac{1}{m}\sum_{i=1}^{m}\;\max_{j}\;\cos\big(q_i',\,T_q d_j\big). \tag{14}$$
+<p>Trung bình lấy trên mọi token hợp lệ của câu hỏi, kể cả token đệm. Để không phải dựng $T_q d_j$ đủ 128 chiều cho từng patch, mã nguồn tính trong không gian $r$ chiều. Đặt $z_j = V^\top d_j$:</p>
+$$ \cos\big(q_i', U z_j\big) = \frac{(U^\top q_i')^{\top} z_j}{\sqrt{z_j^{\top}\,(U^\top U)\,z_j}}. \tag{15}$$
+
+<table>
+  <caption>Bảng 3. Số tham số học (đếm trực tiếp từ mô hình)</caption>
+  <thead><tr><th>Biến thể</th><th class="num">Tham số học</th><th>So với backbone</th></tr></thead>
+  <tbody>
+    <tr><td>QMVU</td><td class="num">3.689.600</td><td>khoảng 0,1% của mô hình 3 tỉ; khoảng 1,4% của ColSmol-256M</td></tr>
+    <tr><td>QT</td><td class="num">3.590.400</td><td>như trên (không tính $\mathrm{MLP}_q$)</td></tr>
+  </tbody>
+</table>
+
+<!-- ===================================================================== -->
+<h2 id="s5">5. Dữ liệu</h2>
+
+<p>Dự án làm việc với hai bộ đánh giá độc lập: <b>ViDoRe v3</b> và <b>MMDocIR</b>. Với mỗi bộ, mạng $H_\theta$ được huấn luyện trên một nguồn dữ liệu riêng, tách biệt với dữ liệu kiểm tra. Hai bộ có giao thức chấm khác nhau, nên kết quả không được trộn lẫn giữa chúng.</p>
+
+<h3 id="s51">5.1 ViDoRe v3</h3>
+
+<h4>Dữ liệu kiểm tra</h4>
+<ul>
+  <li><b>8 kho công khai</b> (corpus): computer_science, finance_en, pharmaceuticals, hr, industrial (tài liệu tiếng Anh); physics, energy, finance_fr (tài liệu tiếng Pháp). Tổng cộng 19.252 trang.</li>
+  <li>Mỗi câu hỏi có <b>6 bản dịch</b>: Anh, Pháp, Tây Ban Nha, Đức, Ý, Bồ Đào Nha. Tổng cộng 14.514 lượt câu hỏi (một lượt = một câu hỏi ở một ngôn ngữ).</li>
+  <li>Nhãn (qrels) cho biết trang nào liên quan và mức liên quan $\mathrm{rel}(q,p)$.</li>
+  <li><b>Tập đánh giá của dự án (ký hiệu B)</b> gồm <b>12.498 lượt câu hỏi</b>, giữ lại từ 14.514 lượt sau khi bỏ 2.016 lượt. Việc chọn có dựa trên mức cải thiện của QT.</li>
+</ul>
+
+<h4>Dữ liệu huấn luyện</h4>
+<p>Mạng được huấn luyện trên dữ liệu <b>bên ngoài</b> ViDoRe v3:</p>
+<ul>
+  <li><b>ColPali train set</b>: tập cặp câu hỏi–trang tiếng Anh dùng để huấn luyện chính các backbone. Lấy tối đa 15.000 câu.</li>
+  <li><b>VDR multilingual train</b> (<code>llamaindex/vdr-multilingual-train</code>), chỉ phần tiếng Anh. Lấy tối đa 15.000 câu. Mỗi câu có sẵn một số trang negative.</li>
+  <li>Tối đa 36.000 trang. Thực tế: 30.000 câu hỏi và 36.000 trang.</li>
+  <li><b>Chống rò rỉ:</b> loại cả nhóm tài liệu nếu ảnh trang hoặc câu hỏi trùng khớp chính xác với ViDoRe v3 (ở cả 6 ngôn ngữ). Trùng gần đúng không được kiểm.</li>
+  <li><b>Validation:</b> 5% dữ liệu, chia theo nhóm tài liệu (một tài liệu không nằm ở cả train lẫn validation).</li>
+</ul>
+
+<h3 id="s52">5.2 MMDocIR</h3>
+
+<h4>Dữ liệu kiểm tra</h4>
+<ul>
+  <li>313 tài liệu dài, 1.658 câu hỏi, 20.395 trang, 2.107 nhãn trang đúng (trung bình 1,27 trang đúng mỗi câu). Tài liệu trung bình 65 trang, dài nhất 844 trang. Chỉ có tiếng Anh.</li>
+  <li>10 lĩnh vực: bài báo học thuật, báo cáo tài chính, luật, chính phủ, tin tức, sách hướng dẫn, tờ giới thiệu, hành chính/công nghiệp, báo cáo nghiên cứu, hướng dẫn/hội thảo. Lĩnh vực tin tức chỉ có một tài liệu nhưng 137 câu hỏi.</li>
+  <li><b>Mỗi câu hỏi đi kèm tài liệu nguồn</b> và chỉ được tìm trong các trang của tài liệu đó.</li>
+  <li>Mỗi câu được gán một nhóm bằng chứng theo thứ tự ưu tiên: Bảng (451 câu) → Biểu đồ/hình (492) → Chữ (544) → Thông tin tài liệu (153) → Không ghi (18).</li>
+  <li>Trước khi dùng, dữ liệu được đổi sang định dạng corpus/queries/qrels. Có kiểm tra rằng thứ tự dòng của file ảnh khớp tuyệt đối với chỉ số trang trong file nhãn: cả 20.395 dòng đều khớp.</li>
+</ul>
+
+<h4>Dữ liệu huấn luyện</h4>
+<ul>
+  <li>7 nguồn huấn luyện của MMDocIR: ArxivQA, DUDE, MP-DocVQA, SciQAG, SlideVQA, TAT-DQA, Wiki-ss. Lấy 30.000 câu chia đều cho 7 nguồn.</li>
+  <li><b>Lọc:</b> bỏ câu trùng chữ với câu kiểm tra, câu cùng chữ nhưng khác trang đúng, và câu lặp.</li>
+  <li><b>Chặn tài liệu gần trùng:</b> mọi trang được thu về ảnh xám $32\times32$. Nếu một trang huấn luyện có cosine $\ge 0{,}99$ với một trang kiểm tra thì <i>cả tài liệu</i> bị loại (trang trắng được bỏ qua). Có 46 tài liệu bị chặn, còn 29.929 câu.</li>
+  <li>Ảnh được thu về cạnh dài 1.024 px. Kết quả: 36.000 trang; 28.407 câu huấn luyện và 1.522 câu validation. Mỗi câu có 1 trang đúng và 1 trang negative có sẵn.</li>
+</ul>
+
+<table>
+  <caption>Bảng 4. Tóm tắt dữ liệu</caption>
+  <thead><tr><th></th><th>ViDoRe v3</th><th>MMDocIR</th></tr></thead>
+  <tbody>
+    <tr><td>Huấn luyện</td><td>ColPali train + VDR tiếng Anh: 30.000 câu, 36.000 trang</td><td>7 nguồn MMDocIR: 29.929 câu, 36.000 trang</td></tr>
+    <tr><td>Validation</td><td>5% theo nhóm tài liệu, đo trên 1.024 câu</td><td>1.522 câu, đo trên 1.024 câu</td></tr>
+    <tr><td>Kiểm tra</td><td>8 kho, 19.252 trang; tập B 12.498 lượt</td><td>313 tài liệu, 20.395 trang, 1.658 câu</td></tr>
+    <tr><td>Ngôn ngữ câu hỏi</td><td>6 ngôn ngữ</td><td>Tiếng Anh</td></tr>
+  </tbody>
+</table>
+
+<!-- ===================================================================== -->
+<h2 id="s6">6. Huấn luyện</h2>
+
+<p>Quy trình huấn luyện giống nhau cho hai bộ dữ liệu, chỉ khác nguồn dữ liệu (mục 5). Trên ViDoRe v3, QMVU và QT được huấn luyện với seed 0. Trên MMDocIR, chỉ QT được huấn luyện, với 4 seed (0, 1, 2, 3). Mỗi lần chạy dùng một GPU NVIDIA L4; 4 lần chạy song song trên 4 GPU.</p>
+
+<h3 id="s61">6.1 Chuẩn bị trước khi huấn luyện</h3>
+
+<p>Vì backbone đóng băng, mọi trang và câu hỏi chỉ cần mã hoá <b>một lần</b>. Vector được lưu xuống đĩa, nên quá trình huấn luyện không bao giờ chạy lại backbone. Sau đó dựng ba loại tài nguyên:</p>
+<ol class="body">
+  <li><b>Cơ sở PCA $P$</b> theo phương trình (12).</li>
+  <li><b>Trang negative khó</b> (<i>hard negative</i>): chấm M0 của mỗi câu với <i>mọi</i> trang huấn luyện. Lấy tối đa 7 trang theo thứ tự ưu tiên:
+    <ul>
+      <li>tối đa 3 <i>trang anh em</i> khó nhất (cùng tài liệu với trang đúng, xếp theo điểm M0);</li>
+      <li>các trang negative có sẵn trong dữ liệu;</li>
+      <li>các trang M0 xếp hạng 4 đến 100. Bỏ 3 hạng đầu để tránh gặp những trang thực ra đúng nhưng thiếu nhãn.</li>
+    </ul></li>
+  <li><b>Trang gần đúng</b> (<i>semi-positive</i>): mỗi trang được tóm thành một vector trung bình $\bar d = \mathrm{normalize}\big(\frac1n\sum_j d_j\big)$. Với trang đúng $p^+$, lấy 100 láng giềng gần nhất không cùng tài liệu, tính trọng số
+  $$ w_k = \frac{\exp\big(\cos(\bar d_{p^+}, \bar d_k)/0{,}05\big)}{\sum_{k'=1}^{100}\exp\big(\cos(\bar d_{p^+}, \bar d_{k'})/0{,}05\big)}, \tag{16}$$
+  rồi giữ 2 láng giềng có trọng số lớn nhất (không chuẩn hoá lại).</li>
+</ol>
+
+<h3 id="s62">6.2 Cấu trúc một batch</h3>
+
+<p>Mỗi bước lấy $B = 32$ câu hỏi. Trên ViDoRe v3 là 16 câu từ ColPali train và 16 câu từ VDR; trên MMDocIR cả 32 câu đều từ MMDocIR. Mỗi câu $b$ được chấm với $C = 41$ cột trang:</p>
+
+<table>
+  <caption>Bảng 5. Các cột trang của câu hỏi $b$</caption>
+  <thead><tr><th>Cột</th><th class="num">Số cột</th><th>Nội dung</th><th>Mục tiêu $\alpha_{bc}$</th></tr></thead>
+  <tbody>
+    <tr><td>$1,\dots,32$</td><td class="num">32</td><td>Trang đúng của 32 câu trong batch</td><td>$1$ ở cột $c=b$, $0$ ở cột khác</td></tr>
+    <tr><td>$33,\dots,39$</td><td class="num">7</td><td>Trang negative khó của câu $b$</td><td>$0$</td></tr>
+    <tr><td>$40, 41$</td><td class="num">2</td><td>Trang gần đúng của câu $b$</td><td>$w_k$ theo (16)</td></tr>
+  </tbody>
+</table>
+<p>Cột nào trùng trang với một cột khác thì bị che (mask), để một trang không bị tính hai lần hoặc vừa là đúng vừa là sai.</p>
+
+<h3 id="s63">6.3 Hàm mất mát</h3>
+
+<p>Gọi $S_{bc} = s_\theta(q_b, p_c)$ là điểm theo (14), và $\tau$ là nhiệt độ (temperature). Hàm mất mát là loss tương phản đối xứng, gồm hai vế.</p>
+
+<p><b>Vế hàng (câu hỏi → trang), mục tiêu mềm.</b> Với mỗi câu, xác suất được phân bố trên 41 cột:</p>
+$$ \mathcal{L}_{\text{row}} = -\frac{1}{B}\sum_{b=1}^{B}\sum_{c=1}^{C} \alpha_{bc}\,\log\frac{\exp(S_{bc}/\tau)}{\sum_{c'} \exp(S_{bc'}/\tau)}. \tag{17}$$
+
+<p><b>Vế cột (trang đúng → câu hỏi).</b> Với trang đúng của câu $j$, mô hình phải chọn đúng câu $j$ trong số $B$ câu của batch:</p>
+$$ \mathcal{L}_{\text{col}} = -\frac{1}{B}\sum_{j=1}^{B} \log\frac{\exp(S_{jj}/\tau)}{\sum_{b=1}^{B}\exp(S_{bj}/\tau)}. \tag{18}$$
+
+<p><b>Hàm mất mát tổng:</b></p>
+$$ \mathcal{L} = \tfrac12\big(\mathcal{L}_{\text{row}} + \mathcal{L}_{\text{col}}\big),\qquad \tau = 0{,}07. \tag{19}$$
+
+<div class="note">
+  <p><b>Về nhiệt độ.</b> $\tau$ chỉ có mặt trong hàm mất mát, không có lúc chấm điểm. $\tau = 0{,}07$ là giá trị của paper QuARI. Các thí nghiệm cũ dùng $\tau = 0{,}02$ (giá trị mặc định còn ghi trong <code>CFG</code>); khi đó QMVU đẩy vector câu hỏi đi rất xa (cosine giữa $q'$ và $q$ chỉ khoảng 0,46 trên ColQwen2.5) và kết quả kém hơn rõ. Hai kiến trúc chính đều dùng 0,07. Nhiệt độ 0,05 trong (16) là một tham số khác, chỉ để tính trọng số trang gần đúng.</p>
+</div>
+
+<h3 id="s64">6.4 Tối ưu và tham số huấn luyện</h3>
+
+<p>Learning rate tăng tuyến tính trong $W$ bước đầu, sau đó giảm theo hàm cosine xuống $\eta_{\min}$:</p>
+$$ \eta(s) = \eta_0\cdot\min\!\Big(1,\frac{s+1}{W}\Big)\cdot\Big[\rho + (1-\rho)\,\tfrac12\big(1+\cos\tfrac{\pi s}{S}\big)\Big],\qquad \rho = \frac{\eta_{\min}}{\eta_0}. \tag{20}$$
+
+<table>
+  <caption>Bảng 6. Tham số huấn luyện (giống nhau cho mọi lần chạy chính)</caption>
+  <thead><tr><th>Nhóm</th><th>Tham số</th><th>Giá trị</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="5">Tối ưu</td><td>Thuật toán</td><td>AdamW, $\beta = (0{,}9;\ 0{,}98)$, weight decay $0{,}01$</td></tr>
+    <tr><td>Learning rate</td><td>$\eta_0 = 10^{-5}$, $\eta_{\min} = 2\cdot10^{-7}$</td></tr>
+    <tr><td>Warmup</td><td>$W = 250$ bước (5%)</td></tr>
+    <tr><td>Số bước</td><td>$S = 5.000$</td></tr>
+    <tr><td>Cắt gradient</td><td>chuẩn $\le 1{,}0$</td></tr>
+    <tr><td rowspan="4">Loss và batch</td><td>Nhiệt độ $\tau$</td><td>$0{,}07$</td></tr>
+    <tr><td>Batch</td><td>32 câu × 41 cột trang</td></tr>
+    <tr><td>Negative khó / gần đúng</td><td>7 (tối đa 3 trang anh em) / 2</td></tr>
+    <tr><td>Nhiệt độ trang gần đúng</td><td>$0{,}05$ trên 100 láng giềng</td></tr>
+    <tr><td rowspan="5">Mô hình</td><td>Hạng kính $r$</td><td>128</td></tr>
+    <tr><td>Transformer</td><td>4 lớp, $d_h = 256$, 8 head, FFN 1024, dropout 0,1</td></tr>
+    <tr><td>Số vòng lặp $L$</td><td>4</td></tr>
+    <tr><td>Nhiễu $\sigma$</td><td>0,1</td></tr>
+    <tr><td>Độ dài câu hỏi tối đa</td><td>256 token</td></tr>
+    <tr><td rowspan="2">Tính toán</td><td>Độ chính xác</td><td>autocast bfloat16; phần tính điểm giữ float32</td></tr>
+    <tr><td>Phần cứng</td><td>1 GPU NVIDIA L4 (24 GB) cho mỗi lần chạy</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s65">6.5 Validation và chọn checkpoint</h3>
+
+<ul>
+  <li>Mô hình được đánh giá trên validation <b>mỗi 500 bước</b> (bước 499, 999, …, 4999), mỗi lần dùng 1.024 câu.</li>
+  <li><b>Ứng viên validation:</b> 100 trang có điểm M0 cao nhất trong toàn bộ trang huấn luyện và validation. Trang đúng không bị ép vào danh sách.</li>
+  <li><b>Thước đo validation:</b> nDCG@10 với một trang đúng duy nhất, tức $1/\log_2(k+1)$ nếu trang đúng ở hạng $k \le 10$, ngược lại bằng $0$.</li>
+  <li><b>Chọn checkpoint:</b> <code>best.pt</code> là checkpoint <i>đã huấn luyện</i> có điểm validation cao nhất. Checkpoint khởi tạo (bằng M0) không bao giờ được chọn. Checkpoint cuối <code>last.pt</code> cũng được lưu.</li>
+</ul>
+
+<table>
+  <caption>Bảng 7. Bước được chọn theo validation</caption>
+  <thead><tr><th>Bộ dữ liệu</th><th>Backbone</th><th>QMVU</th><th>QT</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="3">ViDoRe v3 (seed 0)</td><td>ColQwen2.5</td><td class="num">2.999</td><td class="num">4.999</td></tr>
+    <tr><td>ColPali</td><td class="num">499</td><td class="num">499</td></tr>
+    <tr><td>ColSmol</td><td class="num">499</td><td class="num">1.499</td></tr>
+    <tr><td>MMDocIR (seed 0/1/2/3)</td><td>ColSmol</td><td>—</td><td>999 / 999 / 999 / 2.999</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <p>Trên MMDocIR, validation tìm <i>chéo tài liệu</i> (trong cả 36.000 trang), còn bài kiểm tra tìm <i>trong một tài liệu</i>. Điểm validation vì vậy chỉ là tín hiệu gần đúng để chọn checkpoint.</p>
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="s7">7. Đánh giá</h2>
+
+<h3 id="s71">7.1 Thước đo cho một câu hỏi</h3>
+
+<p>Gọi $\pi = (\pi_1, \pi_2, \dots)$ là danh sách trang xếp theo điểm giảm dần. Hai trang bằng điểm thì trang đứng trước trong danh sách gốc được xếp trước.</p>
+
+<p><b>nDCG@10</b> đo chất lượng thứ hạng trong 10 vị trí đầu. Trang đúng càng gần đầu thì đóng góp càng nhiều:</p>
+$$ \mathrm{DCG@10} = \sum_{k=1}^{10}\frac{\mathrm{rel}(q,\pi_k)}{\log_2(k+1)},\qquad \mathrm{nDCG@10} = \frac{\mathrm{DCG@10}}{\mathrm{IDCG@10}}, \tag{21}$$
+<p>trong đó $\mathrm{IDCG@10}$ là giá trị DCG của thứ tự lý tưởng, tức các trang đúng xếp theo mức liên quan giảm dần.</p>
+
+<p><b>Hit@1</b> cho biết trang đầu tiên có đúng hay không:</p>
+$$ \mathrm{Hit@1} = \mathbb{1}\big[\pi_1 \in G(q)\big]. \tag{22}$$
+
+<p><b>Recall@k</b> là tỉ lệ trang đúng lọt vào top $k$:</p>
+$$ \mathrm{Recall@}k = \frac{\big|\{\pi_1,\dots,\pi_k\}\cap G(q)\big|}{|G(q)|}. \tag{23}$$
+<p>Khi một câu có nhiều trang đúng, Recall@1 cho điểm một phần, còn Hit@1 thì không. Vì vậy hai thước đo này có thể khác nhau.</p>
+
+<p><b>MRR</b> là nghịch đảo hạng của trang đúng đầu tiên:</p>
+$$ \mathrm{MRR} = \frac{1}{\min\{k : \pi_k \in G(q)\}}. \tag{24}$$
+
+<h3 id="s72">7.2 Giao thức ViDoRe v3: xếp hạng lại top-100</h3>
+
+<ol class="body">
+  <li><b>Lọc thô:</b> M0 chấm mọi trang trong kho theo cách của thư viện MTEB và giữ 100 trang điểm cao nhất cho mỗi câu.</li>
+  <li><b>Xếp lại:</b> QMVU hoặc QT chấm lại đúng 100 trang đó theo (14). Trang nằm ngoài top-100 của M0 không thể được tìm lại.</li>
+  <li><b>Thước đo:</b> nDCG@10 với gain tuyến tính (dùng nguyên giá trị $\mathrm{rel}$) và Hit@1. IDCG tính trên <i>toàn bộ</i> nhãn của câu, kể cả trang nằm ngoài top-100.</li>
+  <li><b>Gộp:</b> trên tập B, lấy trung bình đều theo lượt câu hỏi. Khi so với bảng của paper ViDoRe v3, dùng cách gộp của paper: trung bình 6 ngôn ngữ trong từng kho, rồi trung bình 8 kho:
+  $$ \text{Bảng 1} = \frac{1}{8}\sum_{\text{kho } c}\;\frac{1}{6}\sum_{\text{ngôn ngữ } \ell}\;\overline{\mathrm{nDCG@10}}_{c,\ell}. \tag{25}$$</li>
+  <li><b>Nhóm câu hỏi</b> (mô tả nơi mô hình có lợi): Luật 1, nội dung số và bảng biểu (4.327 lượt); Luật 2, bằng chứng không phải văn bản (2.775 lượt); hai nhóm giao nhau 1.234 lượt; còn lại 6.630 lượt.</li>
+  <li>Checkpoint: <code>best.pt</code> của seed 0.</li>
+</ol>
+
+<h3 id="s73">7.3 Giao thức MMDocIR: xếp hạng trong tài liệu</h3>
+
+<ol class="body">
+  <li>Mỗi câu hỏi được chấm với <b>mọi trang của tài liệu nguồn</b>, theo đúng mã nguồn chấm của paper MMDocIR. Không có bước lọc top-100.</li>
+  <li><b>M0</b> được chấm bằng kính đơn vị ($T = I$, $q' = q$) qua cùng đường tính điểm. Có thêm phép kiểm: ít nhất 98% câu phải có cùng trang hạng 1 với MaxSim tính trực tiếp.</li>
+  <li><b>Thước đo:</b> Recall@1/3/5 (thước đo của paper), nDCG@10 với nhãn nhị phân, Hit@1 và MRR.</li>
+  <li><b>Gộp micro và macro:</b>
+  $$ \text{micro} = \frac{1}{|\mathcal{Q}|}\sum_{q\in\mathcal{Q}} \mathrm{metric}(q),\qquad \text{macro} = \frac{1}{10}\sum_{\text{lĩnh vực } g}\;\frac{1}{|\mathcal{Q}_g|}\sum_{q\in\mathcal{Q}_g}\mathrm{metric}(q). \tag{26}$$
+  Micro coi mọi câu như nhau. Macro coi mọi lĩnh vực như nhau, nên lĩnh vực ít câu có trọng số bằng lĩnh vực nhiều câu.</li>
+  <li><b>Nhiều seed:</b> kết quả chính (TB4) lấy trung bình điểm từng câu của 4 seed, rồi trung bình trên các câu. Mỗi seed dùng <code>best.pt</code> của nó.</li>
+</ol>
+
+<h3 id="s74">7.4 Khoảng tin cậy và thắng / hoà / thua</h3>
+
+<p>Gọi $\delta_q = \mathrm{metric}_{\text{mới}}(q) - \mathrm{metric}_{\text{M0}}(q)$ là chênh lệch trên từng câu. Các câu không độc lập với nhau: 6 bản dịch của cùng một câu hỏi thường cho kết quả giống nhau, và các câu trong cùng một tài liệu dùng chung tập trang. Vì vậy khoảng tin cậy 95% được tính bằng <b>bootstrap theo cụm</b>:</p>
+<ul>
+  <li><b>ViDoRe v3:</b> một cụm gồm các bản dịch của một câu hỏi và những câu có cùng tập trang đúng.</li>
+  <li><b>MMDocIR:</b> một cụm là một tài liệu.</li>
+</ul>
+<p>Ở mỗi lần lặp, bốc có hoàn lại $K$ cụm từ $K$ cụm ban đầu, rồi tính trung bình theo câu của mẫu bốc được:</p>
+$$ \bar\delta^{*} = \frac{\sum_{c\in\mathcal{S}^*}\sum_{q\in c}\delta_q}{\sum_{c\in\mathcal{S}^*}|c|}. \tag{27}$$
+<p>Lặp 2.000 lần; khoảng tin cậy là phân vị 2,5% và 97,5% của $\bar\delta^{*}$.</p>
+<p><b>Thắng / hoà / thua</b> đếm số câu có $\delta_q &gt; \epsilon$, $|\delta_q| \le \epsilon$ và $\delta_q &lt; -\epsilon$, với $\epsilon = 10^{-9}$ trên thang $[0,1]$. Phần lớn câu thường là hoà, vì trang đúng không đổi hạng.</p>
+
+<!-- ===================================================================== -->
+<h2 id="s8">8. Các công thức cần nhớ</h2>
+
+<table class="eqlist">
+  <thead><tr><th>Khái niệm</th><th>Công thức</th></tr></thead>
+  <tbody>
+    <tr><td>MaxSim (M0)</td><td>$s_0(q,p) = \frac1m\sum_i \max_j q_i^\top d_j$</td></tr>
+    <tr><td>Điểm QMVU</td><td>$s_\theta(q,p) = \frac1m\sum_i \max_j \cos(q_i', T_q d_j)$</td></tr>
+    <tr><td>Điểm QT</td><td>$s_\theta(q,p) = \frac1m\sum_i \max_j \cos(q_i, T_q d_j)$</td></tr>
+    <tr><td>Kính</td><td>$T_q = UV^\top$, $\;U = P + \Delta_U$, $\;V = P + \Delta_V$, $\;r = 128$</td></tr>
+    <tr><td>Vector câu hỏi mới</td><td>$q_i' = (q_i + \Delta_i)/\lVert q_i + \Delta_i\rVert$</td></tr>
+    <tr><td>Khởi tạo</td><td>$\Delta = 0,\ U = V = P,\ PP^\top = I \Rightarrow T_q = I,\ s_\theta = s_0$</td></tr>
+    <tr><td>Vì sao chuẩn hoá</td><td>$q^\top T d = (T^\top q)^\top d$; chia cho $\lVert T d\rVert$ mới làm kính có tác dụng riêng</td></tr>
+    <tr><td>Bất biến quay</td><td>$\cos(Rq', RTd) = \cos(q', Td)$ với $R^\top R = I$</td></tr>
+    <tr><td>Nhiễu huấn luyện</td><td>$\tilde q_i = q_i + \sigma u \varepsilon_i$, $\;u\sim\mathcal U[0,1]$, $\;\varepsilon_i\sim\mathcal N(0,I)$, $\;\sigma = 0{,}1$</td></tr>
+    <tr><td>Loss</td><td>$\mathcal L = \frac12(\mathcal L_{\text{row}} + \mathcal L_{\text{col}})$, $\;\tau = 0{,}07$, 41 cột mỗi câu</td></tr>
+    <tr><td>nDCG@10</td><td>$\sum_{k\le10}\mathrm{rel}(\pi_k)/\log_2(k+1)$ chia cho giá trị lý tưởng</td></tr>
+    <tr><td>Recall@k</td><td>$|\text{top-}k \cap G|/|G|$</td></tr>
+    <tr><td>Micro / macro</td><td>trung bình mọi câu / trung bình đều các lĩnh vực</td></tr>
+  </tbody>
+</table>
+
+<!-- ===================================================================== -->
+<h2 id="s9">9. So sánh với QuARI gốc</h2>
+
+<p>Mục này đối chiếu phương pháp của dự án với paper QuARI (Xing, Stylianou, Pless và Jacobs, <i>QuARI: Query Adaptive Retrieval Improvement</i>, NeurIPS 2025, arXiv:2505.21647). Cột “QuARI gốc” ghi theo nội dung paper. Chỗ nào paper không nêu thì ghi rõ là <i>không ghi</i>.</p>
+
+<h3 id="s91">9.1 Những gì giữ nguyên</h3>
+<ul>
+  <li><b>Ý tưởng cốt lõi:</b> một hypernetwork đọc câu hỏi và sinh phép biến đổi tuyến tính hạng thấp $T = \sum_{k=1}^{r} u_k v_k^\top$, áp lên vector của phía tài liệu. Sau đó chuẩn hoá $\ell_2$ và so bằng cosine.</li>
+  <li><b>Sinh $T$ bằng Transformer:</b> mỗi cột của $U$ và $V$ ứng với một token. Các token này được một Transformer encoder dùng chung tinh chỉnh lặp lại nhiều vòng, có điều kiện là câu hỏi và embedding của vòng lặp. Cuối cùng hai MLP riêng giải mã ra các cột của $U$ và $V$.</li>
+  <li><b>Sinh thêm $q'$</b> bằng một MLP riêng (với QMVU).</li>
+  <li><b>Nhiễu</b> có dạng $\mathcal{U}[0,1]\times\mathcal{N}$ cộng vào embedding câu hỏi khi huấn luyện.</li>
+  <li><b>Trang gần đúng (semi-positive):</b> lấy 100 láng giềng gần nhất bằng embedding gốc, giữ top 2, trọng số từ softmax trên 100 độ tương đồng.</li>
+  <li><b>Loss tương phản đối xứng</b>, trong đó điểm của câu hỏi $i$ luôn được tính với các trang đã biến đổi bằng chính $T_i$ của nó. Nhiệt độ $\tau = 0{,}07$.</li>
+  <li><b>Tối ưu:</b> AdamW, learning rate giảm theo cosine từ $10^{-5}$ xuống $2\cdot10^{-7}$, weight decay $10^{-2}$.</li>
+</ul>
+
+<h3 id="s92">9.2 Những điểm khác</h3>
+
+<table>
+  <caption>Bảng 8. Các điểm khác giữa QuARI gốc và dự án</caption>
+  <thead><tr><th style="width:17%">Khía cạnh</th><th style="width:25%">QuARI gốc</th><th style="width:27%">Dự án (QMVU / QT)</th><th>Lý do hoặc hệ quả</th></tr></thead>
+  <tbody>
+    <tr><td colspan="4"><i>A. Bài toán và dữ liệu</i></td></tr>
+    <tr><td>Loại mô hình nền</td><td>Một vector mỗi ảnh và mỗi câu hỏi (CLIP, SigLIP)</td><td>Đa vector: $m$ vector cho câu hỏi, $n$ vector patch cho trang (ColQwen2.5, ColPali, ColSmol)</td><td>Đây là mục tiêu của dự án. Toàn bộ kiến trúc phải sửa để làm việc với nhiều vector (các dòng B).</td></tr>
+    <tr><td>Bài toán</td><td>Câu hỏi chữ → ảnh, và ảnh → ảnh (ILIAS, INQUIRE)</td><td>Câu hỏi chữ → trang tài liệu (ViDoRe v3, MMDocIR)</td><td>Trang tài liệu có nhiều chữ, bảng, số; chi tiết phân biệt thường rất nhỏ.</td></tr>
+    <tr><td>Dữ liệu huấn luyện</td><td>MS COCO, Conceptual Captions 12M, BioTrove (tăng cường)</td><td>ViDoRe: ColPali train + VDR tiếng Anh (30.000 câu). MMDocIR: 7 nguồn train của MMDocIR (29.929 câu)</td><td>Dữ liệu nhỏ hơn paper nhiều. Có lọc trùng với bộ kiểm tra (mục 5).</td></tr>
+
+    <tr><td colspan="4"><i>B. Kiến trúc</i></td></tr>
+    <tr><td>Điều kiện của Transformer</td><td>Một <i>control token</i> duy nhất, mã hoá từ vector câu hỏi bằng MLP hai lớp</td><td>$m$ token câu hỏi, mỗi token qua MLP + LayerNorm, cộng embedding vị trí và loại token (chữ / đệm)</td><td>Câu hỏi đa vector không có một vector duy nhất; giữ mọi token để mạng thấy được từng từ.</td></tr>
+    <tr><td>Mã hoá vị trí</td><td>Sinusoidal, áp lên chuỗi token</td><td>Embedding vị trí học được cho token câu hỏi; embedding chỉ số học được cho token nhân tử</td><td>Lựa chọn thiết kế của dự án.</td></tr>
+    <tr><td>Token nhân tử ban đầu</td><td>Khởi tạo bằng $0$</td><td>$e^{\text{type}} + e^{\text{idx}}_k$ (embedding loại + chỉ số), xem (7)</td><td>Docstring trong mã nguồn vẫn ghi “khởi tạo 0”, không khớp với code. Nên nêu rõ điểm này khi viết.</td></tr>
+    <tr><td>Cập nhật qua các vòng</td><td>Cộng dồn: $u^{(t+1)}_k = u^{(t)}_k + \Delta u^{(t)}_k$</td><td>Thay bằng đầu ra của encoder: $F^{(t)} = \mathrm{Enc}(\cdot)$; tính chất phần dư nằm bên trong các lớp pre-LN</td><td>Khác về công thức, giống về tinh thần (tinh chỉnh dần).</td></tr>
+    <tr><td>Số vòng lặp $L$</td><td><i>Không ghi</i></td><td>$L = 4$</td><td>Giá trị do dự án chọn.</td></tr>
+    <tr><td>Hạng $r$</td><td>$64$</td><td>$128$ (đủ hạng trong không gian 128 chiều)</td><td>Cần đủ hạng để khởi tạo đúng $T = I$. Ở giai đoạn trước của dự án, nén xuống 64 chiều đã làm giảm điểm.</td></tr>
+    <tr><td>Cách dựng $U$, $V$</td><td>$u_k = \mathrm{MLP}_u(\cdot)$, $v_k = \mathrm{MLP}_v(\cdot)$</td><td>$U = P + [\mathrm{MLP}_u(\cdot)]$, $V = P + [\mathrm{MLP}_v(\cdot)]$, với $P$ là cơ sở PCA; lớp cuối của MLP bằng 0 lúc đầu</td><td>Lúc khởi tạo $T_q = PP^\top = I$, nên mô hình chưa học cho đúng điểm MaxSim. QuARI không có cơ chế ép $T = I$.</td></tr>
+    <tr><td>Dạng của $q'$</td><td>Giải mã trực tiếp từ control token bằng một MLP</td><td>QMVU: $q_i' = \mathrm{normalize}(q_i + \Delta_i)$, dạng phần dư cho từng token. QT: $q_i' = q_i$</td><td>Dạng phần dư cho $q' = q$ lúc khởi tạo. QT là biến thể riêng của dự án, không có trong paper.</td></tr>
+    <tr><td>Hàm điểm</td><td>$\cos(q', T d)$: một cặp vector</td><td>$\frac{1}{m}\sum_i \max_j \cos(q_i', T_q d_j)$: MaxSim trên các patch đã biến đổi</td><td>Một kính $T_q$ dùng chung cho mọi token câu hỏi và mọi patch. Phép chuẩn hoá đổi được patch thắng trong $\max_j$ (mục 3.1).</td></tr>
+
+    <tr><td colspan="4"><i>C. Huấn luyện</i></td></tr>
+    <tr><td>Độ lớn nhiễu</td><td>$q \leftarrow q + \mathcal{U}[0,1]\times\mathcal{N}(0,1)$</td><td>$\sigma = 0{,}1$: $\tilde q_i = q_i + 0{,}1\,u\,\varepsilon_i$</td><td>Vector 128 chiều có độ dài 1. Nhiễu $\mathcal{N}(0, I_{128})$ có độ dài khoảng $\sqrt{128}\approx 11{,}3$, lớn hơn hẳn tín hiệu, nên dự án thu nhỏ lại.</td></tr>
+    <tr><td>Nhiễu đi vào đâu</td><td>Cộng vào embedding câu hỏi</td><td>Chỉ vào đầu vào hypernetwork; phép tính điểm vẫn dùng $q_i$ sạch</td><td>Để điểm luôn tính trên vector câu hỏi thật.</td></tr>
+    <tr><td>Kích thước batch</td><td>320 (GPU H100 80 GB)</td><td>32 câu (GPU L4 24 GB)</td><td>Mỗi trang có tới hàng trăm vector patch, nên bộ nhớ cho mỗi câu lớn hơn nhiều.</td></tr>
+    <tr><td>Negative khó</td><td>Không dùng</td><td>7 trang mỗi câu: tối đa 3 trang cùng tài liệu, negative có sẵn, M0 hạng 4–100</td><td>Bù cho batch nhỏ và buộc mạng phân biệt các trang gần giống nhau.</td></tr>
+    <tr><td>Trang gần đúng trong loss</td><td>Mục tiêu mềm $\alpha$ ở <i>cả hai</i> vế của loss</td><td>Mục tiêu mềm chỉ ở vế hàng (17); vế cột (18) là cross-entropy thường trên $B$ câu</td><td>Lựa chọn cài đặt của dự án.</td></tr>
+    <tr><td>Nhiệt độ của trọng số semi-positive</td><td><i>Không ghi</i></td><td>$0{,}05$, tính trên vector trung bình của trang</td><td>Trang đa vector cần một vector tóm tắt để tìm láng giềng.</td></tr>
+    <tr><td>Lịch learning rate</td><td>Cosine giữa $10^{-5}$ và $2\cdot10^{-7}$; warmup <i>không ghi</i></td><td>Warmup 250 bước, rồi cosine một chu kỳ trong 5.000 bước; AdamW $\beta = (0{,}9;\,0{,}98)$; cắt gradient 1,0; bf16</td><td>Các chi tiết thêm là của dự án.</td></tr>
+    <tr><td>Chọn checkpoint</td><td><i>Không ghi</i></td><td>Validation nDCG@10 mỗi 500 bước; chọn checkpoint đã huấn luyện tốt nhất</td><td>Xem mục 6.5.</td></tr>
+
+    <tr><td colspan="4"><i>D. Suy luận và đánh giá</i></td></tr>
+    <tr><td>Áp kính lên đâu</td><td>Lên embedding ảnh trong kho; paper nhấn mạnh có thể áp cho hàng triệu ảnh hoặc dùng để xếp lại</td><td>ViDoRe: xếp lại top-100 của MaxSim. MMDocIR: mọi trang trong tài liệu nguồn</td><td>Chi phí đa vector lớn hơn, nên dùng bước lọc thô của MaxSim.</td></tr>
+    <tr><td>Thước đo</td><td>Theo từng benchmark (ILIAS, INQUIRE…)</td><td>nDCG@10, Hit@1, Recall@k, MRR; CI bootstrap theo cụm</td><td>Mục 7.</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <p><b>Tóm lại.</b> Dự án giữ nguyên ba thành phần cốt lõi của QuARI: kính tuyến tính hạng thấp sinh theo từng câu hỏi, chuẩn hoá sau khi biến đổi, và cách huấn luyện bằng loss tương phản đối xứng với $\tau = 0{,}07$. Những thay đổi lớn nhất là: (1) đưa vào MaxSim đa vector, (2) đủ hạng và khởi tạo đúng bằng phép đồng nhất, (3) nhiễu nhỏ hơn, batch nhỏ hơn và có thêm negative khó, (4) thêm biến thể QT không sửa câu hỏi.</p>
+</div>
+
+<h2 id="s10">10. Phụ lục</h2>
+
+<h3>10.1 Notebook và mã nguồn</h3>
+<table>
+  <thead><tr><th>Bước</th><th>Notebook</th><th>Hàm chính</th></tr></thead>
+  <tbody>
+    <tr><td>M0 trên ViDoRe v3, lưu top-100</td><td>nb11</td><td><code>vidore_bl.maxsim_all</code></td></tr>
+    <tr><td>Chọn và mã hoá dữ liệu huấn luyện ViDoRe</td><td>nb12</td><td><code>qmv_update.build_manifest</code></td></tr>
+    <tr><td>PCA, negative khó, trang gần đúng</td><td>nb13</td><td><code>qmv_update.build_resources</code></td></tr>
+    <tr><td>Huấn luyện QMVU / QT $\tau = 0{,}07$ và chấm ViDoRe</td><td>nb18, nb19</td><td><code>train_worker</code>, <code>loss_fn</code>, <code>eval_checkpoint</code></td></tr>
+    <tr><td>Chuẩn hoá bộ kiểm tra MMDocIR</td><td>nb25</td><td><code>mmdocir.convert_to_beir</code></td></tr>
+    <tr><td>Chấm M0 trên MMDocIR</td><td>nb26</td><td><code>mmdocir.doc_scores</code>, <code>query_metrics</code></td></tr>
+    <tr><td>Chọn dữ liệu huấn luyện MMDocIR</td><td>nb27</td><td><code>mmdocir_train.candidates</code>, <code>block_docs</code></td></tr>
+    <tr><td>Huấn luyện QT trên MMDocIR (4 seed) và chấm</td><td>nb28</td><td>như nb18 + <code>mmdocir.delta_table</code></td></tr>
+  </tbody>
+</table>
+
+<h3>10.2 Thuật ngữ</h3>
+<table>
+  <thead><tr><th>Thuật ngữ</th><th>Nghĩa</th></tr></thead>
+  <tbody>
+    <tr><td>Backbone</td><td>Bộ mã hoá đa vector đã huấn luyện sẵn, giữ đóng băng</td></tr>
+    <tr><td>Patch</td><td>Một ô nhỏ của ảnh trang, ứng với một vector $d_j$</td></tr>
+    <tr><td>Late interaction</td><td>So khớp token câu hỏi với patch trang sau khi mã hoá riêng từng bên</td></tr>
+    <tr><td>Hypernetwork</td><td>Mạng sinh ra tham số (ở đây là kính $T_q$) cho một mô hình khác</td></tr>
+    <tr><td>Hard negative</td><td>Trang sai nhưng có điểm cao, dùng để buộc mô hình phân biệt kỹ</td></tr>
+    <tr><td>Semi-positive</td><td>Trang rất giống trang đúng, được gán mục tiêu mềm thay vì coi là sai hẳn</td></tr>
+    <tr><td>Rerank</td><td>Xếp lại một danh sách ứng viên có sẵn</td></tr>
+    <tr><td>Checkpoint best / last</td><td>Trạng thái mô hình có điểm validation cao nhất / ở bước cuối</td></tr>
+    <tr><td>TB4</td><td>Trung bình điểm từng câu của 4 seed</td></tr>
+  </tbody>
+</table>
+
+<p class="small">Ghi chú hiển thị: font chữ và công thức được tải từ Google Fonts và jsDelivr (KaTeX), nên cần kết nối mạng khi mở file. Hình kiến trúc lấy từ <code>figures/qmvu_architecture.svg</code>, nên file HTML phải nằm cùng thư mục gốc dự án với thư mục <code>figures/</code>.</p>
+
+</main>
+</div>
+</body>
+</html>

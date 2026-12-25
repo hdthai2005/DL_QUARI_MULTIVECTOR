@@ -1,0 +1,198 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Shared formulation and query update (QMVU)}
+\label{sec:qmvu}
+We adapt the single-vector scoring rule of QuARI to multi-vector retrieval. QMVU and QT share the hypernetwork design for transforming page patches. We train them separately, so each uses its own learned weights. In both models, a hypernetwork $H_\theta$ reads all query token embeddings and produces two factor matrices,
+\begin{equation}
+\left(\mU_q,\mV_q\right)=H_\theta\left(\vq_1,\dots,\vq_m\right),\qquad \mT_q=\mU_q\mV_q^{\top},\qquad \mU_q,\mV_q\in\mathbb{R}^{E\times r}.
+\label{eq:factors}
+\end{equation}
+
+In QMVU, the hypernetwork also updates each query token. Let $\mathbf{h}_i$ be the final hidden state of token $i$. A decoder adds a residual correction before normalization,
+\begin{equation}
+\vq'_i=\frac{\vq_i+\mathrm{dec}_Q\left(\mathbf{h}_i\right)}{\left\lVert\vq_i+\mathrm{dec}_Q\left(\mathbf{h}_i\right)\right\rVert},
+\label{eq:qupdate}
+\end{equation}
+and MaxSim matches the updated tokens to the transformed patches,
+\begin{equation}
+s_{\mathrm{QMVU}}(q,d)=\frac{1}{m}\sum_{i=1}^{m}\max_{1\le j\le n}\cos\left(\vq'_i,\mT_q\vd_j\right).
+\label{eq:qmvu}
+\end{equation}
+All candidates share the same updated tokens and page transformation for this query.
+
+\subsection{Fixed scoring tokens (QT)}
+\label{sec:qt}
+QT uses the original query tokens for scoring. The hypernetwork still reads the query and generates the two factors in Eq.~\ref{eq:factors}. The resulting score is
+\begin{equation}
+s_{\mathrm{QT}}(q,d)=\frac{1}{m}\sum_{i=1}^{m}\max_{1\le j\le n}\cos\left(\vq_i,\mT_q\vd_j\right).
+\label{eq:qt}
+\end{equation}
+Relative to MaxSim (Eq.~\ref{eq:maxsim}), QT replaces $\vd_j$ with $\mT_q\vd_j$. Figure~\ref{fig:overview} shows where the scoring tokens enter the two architectures.
+
+\textbf{Computing similarities.} Both architectures use $r=E=128$. For each patch, set $\mathbf{z}_j=\mV_q^\top\vd_j$. Write $\mathbf{x}_i$ for the unit vector used in scoring, either $\vq'_i$ in QMVU or $\vq_i$ in QT. The numerator and the squared patch norm in factor space are
+\begin{align*}
+\mathbf{x}_i^\top\mT_q\vd_j&=(\mU_q^\top\mathbf{x}_i)^\top\mathbf{z}_j,\\
+\lVert\mT_q\vd_j\rVert_2^2&=\mathbf{z}_j^\top\mU_q^\top\mU_q\mathbf{z}_j.
+\end{align*}
+For numerical stability we clamp the squared norm below at $\epsilon^2=10^{-12}$ before taking its square root. This sets a lower bound of $\epsilon=10^{-6}$ on the norm. We exclude padding patches from the maximum.
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=2pt, align=center, text width=2.6cm, minimum height=11mm, inner sep=3pt},
+  frozen/.style={box, fill=gray!15},
+  learned/.style={box, fill=blue!12},
+  arr/.style={-{Stealth[length=2mm]}, thick}
+]
+% Query branch (top row)
+\node[box]     (query) at (0,0)     {Query text};
+\node[frozen]  (qenc)  at (3.4,0)   {Frozen query encoder};
+\node[box]     (qtok)  at (6.8,0)   {Query tokens\\$\vq_1,\dots,\vq_m$};
+\node[learned] (hyper) at (10.2,0)  {Hypernetwork $H_\theta$};
+% Page branch (bottom row)
+\node[box]     (pages) at (0,-2.6)  {Page images};
+\node[frozen]  (penc)  at (3.4,-2.6) {Frozen page encoder};
+\node[box]     (cands) at (6.8,-2.6) {Patches $\vd_j$ of candidate pages};
+\node[learned] (lens)  at (10.2,-2.6) {Normalized $\mT_q\vd_j$};
+\node[box]     (maxs)  at (13.6,-2.6) {MaxSim};
+\node[box]     (rank)  at (13.6,-4.6) {Ranked pages};
+\draw[arr] (query) -- (qenc);
+\draw[arr] (qenc) -- (qtok);
+\draw[arr] (qtok) -- (hyper);
+\draw[arr] (pages) -- (penc);
+\draw[arr] (penc) -- (cands);
+\draw[arr] (cands) -- (lens);
+\draw[arr] (hyper) -- node[right, font=\footnotesize] {$\mT_q=\mU_q\mV_q^{\top}$} (lens);
+\draw[arr] (lens) -- (maxs);
+\draw[arr] (qtok.north) -- ++(0,0.5) -| node[pos=0.25, above, font=\footnotesize] {$\vq_i$ (QT)} (maxs.north);
+\draw[arr, dashed] (hyper.east) -| node[pos=0.75, right, font=\footnotesize, align=left] {$\vq'_i$\\(QMVU)} ([xshift=-11mm]maxs.north);
+\draw[arr] (maxs) -- (rank);
+\end{tikzpicture}%
+}
+\caption{The frozen backbone (grey) supplies query tokens and page patches. The hypernetwork (blue) generates one map per query. QT passes the original tokens to MaxSim. QMVU uses the updated tokens instead (dashed arrow). Both rerank the M0 top 100 on ViDoRe v3. On MMDocIR, QT scores all pages in the document.}
+\label{fig:overview}
+\end{figure}
+
+\newpage
+\subsection{What changes when the query is fixed?}
+\label{sec:fixed-query}
+Fix a query and write $Q'=(\vq'_i)_{i=1}^{m}$ and $D=(\vd_j)_{j=1}^{n}$ for its updated tokens and a candidate page. We use column vectors, valid tokens and patches, and nonzero denominators. Let $S(Q',\mT_q,D)$ denote the QMVU score in Eq.~\ref{eq:qmvu}.
+
+Choose an orthogonal matrix $R\in\mathbb{R}^{E\times E}$ with $R^\top R=\mI$. Apply it to every updated token and to the output of the page transformation. The factorization is preserved since $R\mT_q=(R\mU_q)\mV_q^\top$. For every token and patch,
+\begin{equation}
+\begin{aligned}
+\cos(R\vq'_i,R\mT_q\vd_j)
+&=\frac{(\vq'_i)^\top R^\top R\mT_q\vd_j}
+{\lVert R\vq'_i\rVert_2\,\lVert R\mT_q\vd_j\rVert_2}\\
+&=\frac{(\vq'_i)^\top\mT_q\vd_j}
+{\lVert\vq'_i\rVert_2\,\lVert\mT_q\vd_j\rVert_2}
+=\cos(\vq'_i,\mT_q\vd_j).
+\end{aligned}
+\end{equation}
+Taking the maximum over patches and averaging over tokens gives
+\begin{equation}
+S(RQ',R\mT_q,D)
+=\frac{1}{m}\sum_{i=1}^{m}\max_{1\le j\le n}\cos(R\vq'_i,R\mT_q\vd_j)
+=S(Q',\mT_q,D).
+\label{eq:joint-invariance}
+\end{equation}
+Every candidate keeps its score. The ranking, the logits at fixed temperature and the contrastive loss are unchanged.
+
+In QT (Eq.~\ref{eq:qt}), the same operation respects the fixed scoring tokens only if $R\vq_i=\vq_i$ for every valid token. Such a map fixes their span pointwise and can still act on its orthogonal complement. QT therefore restricts a family of equivalent outputs without ensuring a unique solution.
+
+This invariance holds in output space. An exact joint transformation changes nDCG@10 by zero, so it cannot account for a measured ranking gap. The argument neither establishes that the network can realize every $R$ nor shows that training rotates both outputs together. Fixing the tokens may regularize which solution training finds. We do not measure that mechanism directly, and the identity implies no performance ordering.
+
+\subsection{Hypernetwork architecture}
+The hypernetwork adapts QuARI's transformer to a sequence of query tokens.
+\begin{itemize}
+\item \textbf{Query encoder.} A two-layer MLP ($128\to256\to256$, GELU, LayerNorm) encodes each token. We add a learned position embedding and a type embedding for text or augmentation tokens.
+\item \textbf{Factor tokens.} One token represents each column of $\mU_q$ and $\mV_q$. Each of the $2r$ tokens combines learned embeddings for the factor and column index.
+\item \textbf{Transformer.} A four-layer pre-norm encoder processes query and factor tokens jointly, masking padding. It uses width 256, eight heads, feed-forward width 1024, GELU and dropout 0.1.
+\item \textbf{Iterative refinement.} At each of $L=4$ iterations the transformer reads the previous factor tokens and the query tokens with an iteration embedding.
+\item \textbf{Decoders.} Two MLPs (LayerNorm, $256\to256$, GELU, $256\to128$) map factor tokens to columns of $\mU_q$ and $\mV_q$. QMVU adds a third MLP of the same shape, $\mathrm{dec}_Q$, for the token updates in Eq.~\ref{eq:qupdate}.
+\end{itemize}
+QT has 3.6 million trainable parameters. Both backbone encoders remain frozen.
+
+\subsection{Identity initialization}
+Let $\mP\in\mathbb{R}^{E\times E}$ be an orthonormal basis obtained from the eigendecomposition of the second-moment matrix of normalized page token embeddings sampled from the training pages. Column $k$ of each factor matrix is parameterized as an offset from $\mP$:
+\begin{equation}
+\mU_q[:,k]=\mP[:,k]+\mathrm{dec}_U\left(\mathbf{h}^{U}_{k}\right),\qquad \mV_q[:,k]=\mP[:,k]+\mathrm{dec}_V\left(\mathbf{h}^{V}_{k}\right),
+\end{equation}
+where $\mathbf{h}^{U}_{k}$ and $\mathbf{h}^{V}_{k}$ are the final states of the factor tokens. The last layer of every decoder is initialized to zero. At initialization $\mU_q=\mV_q=\mP$ and, in QMVU, $\vq'_i=\vq_i$, so that
+\begin{equation}
+\mT_q=\mP\mP^{\top}=\mI\quad\Longrightarrow\quad s_{\mathrm{QMVU}}(q,d)=s_{\mathrm{QT}}(q,d)=s_{\mathrm{M0}}(q,d)\quad\forall\,q,d.
+\end{equation}
+Both models therefore start from the same ranking as the backbone. With $r=E$, the order of the basis vectors in $\mP$ leaves the initial scores unchanged.
+
+\subsection{Training objective}
+\subsubsection{Candidate pages per query}
+Each training batch contains $B=32$ queries. Every query is scored against 41 pages:
+\begin{itemize}
+\item the 32 relevant pages of the batch, where the relevant page of another query acts as an in-batch negative;
+\item 7 hard negatives, taken in order from at most 3 other pages of the same source document with the highest M0 score, the negatives provided by the training dataset, and pages ranked 4 to 100 by M0 over the training pages (the top 3 are skipped to reduce the risk of unlabeled positives);
+\item 2 semi-positives that receive partial credit, as in QuARI.
+\end{itemize}
+For semi-positives we find the 100 nearest neighbours of the relevant page outside its source document by cosine similarity of mean patch embeddings. We compute $\mathrm{softmax}(\cos/0.05)$ over the 100 neighbours and keep the top two weights. We mask or merge duplicate candidates.
+
+\subsubsection{Symmetric contrastive loss}
+Let $S\in\mathbb{R}^{B\times41}$ contain the scores from Eq.~\ref{eq:qmvu} or Eq.~\ref{eq:qt}. The target $\alpha_{bc}$ is 1 for the positive page, the soft weight for a semi-positive and 0 otherwise. We combine a query-to-page loss with a page-to-query loss over the in-batch positive pages,
+\begin{equation}
+\begin{aligned}
+\mathcal{L}_{\mathrm{row}}&=-\frac{1}{B}\sum_{b=1}^{B}\sum_{c}\alpha_{bc}
+\log\frac{\exp(S_{bc}/\tau)}{\sum_{c'}\exp(S_{bc'}/\tau)},\\
+\mathcal{L}_{\mathrm{col}}&=-\frac{1}{B}\sum_{b=1}^{B}
+\log\frac{\exp(S_{bb}/\tau)}{\sum_{b'}\exp(S_{b'b}/\tau)}.
+\end{aligned}
+\end{equation}
+\begin{equation}
+\mathcal{L}=\tfrac{1}{2}\left(\mathcal{L}_{\mathrm{row}}+\mathcal{L}_{\mathrm{col}}\right).
+\end{equation}
+We mask pairs of queries that share the same relevant page in $\mathcal{L}_{\mathrm{col}}$. QMVU and QT use the same loss temperature $\tau=0.07$. The temperature of 0.05 above applies only to semi-positive weights.
+
+\subsubsection{Input noise}
+To prevent the hypernetwork from memorizing individual training queries, noise is added to its input during training,
+\begin{equation}
+\tilde{\vq}_i=\vq_i+\sigma\,u\,\boldsymbol{\varepsilon}_i,\qquad u\sim\mathcal{U}[0,1]\ \text{(one draw per query)},\quad \boldsymbol{\varepsilon}_i\sim\mathcal{N}(\mathbf{0},\mI),\quad\sigma=0.1 .
+\end{equation}
+Only the hypernetwork input is perturbed. The query tokens used in the score, and the tokens to which the QMVU update is added, are always the clean ones, and no noise is used at inference.
+
+\subsection{Training schedule and inference}
+\textbf{Optimization.} We use AdamW \cite{adamw} ($\beta=(0.9,0.98)$, weight decay 0.01) for 5{,}000 steps. After a 5\% linear warm-up, the learning rate follows cosine decay from $10^{-5}$ to $2\times10^{-7}$. We clip gradients at norm 1.0 and use bfloat16 autocast. Every 500 steps we measure validation nDCG@10 on the M0 top 100. We exclude the initial identity checkpoint. Section~\ref{sec:setup} gives the selection rules for each experiment.
+
+\textbf{Scoring candidate pages.} One hypernetwork pass supplies $\mT_q$ for all pages in $C_q$. On ViDoRe v3, both methods rerank the M0 top 100, so recall cannot exceed M0 Recall@100. On MMDocIR, M0 and QT score every page in the document.
+
+\newpage
+\subsection{Differences from QuARI}
+\label{sec:deviations}
+Table~\ref{tab:deviations} compares the published single-vector QuARI configuration \cite{quari} with our two multi-vector architectures.
+
+\begin{table}[H]
+\centering
+\caption{Differences between QuARI, QMVU and QT}
+\label{tab:deviations}
+\renewcommand{\arraystretch}{1.13}
+\small
+\begin{tabularx}{\linewidth}{@{}l L L@{}}
+\toprule
+Aspect & QuARI & QMVU and QT (this report) \\
+\midrule
+Representation & One vector per image & Many vectors per page, scored with MaxSim \\
+Hypernetwork output & Modified query $\vq'$ and $\mT$ & Both generate $\mT_q$. QMVU also outputs updated tokens $\vq'_i$. \\
+Rank of $\mT$ & $r=64$ for embeddings of dimension 512--1152 & $r=E=128$ (full rank) \\
+Initialization & Random & Identity, reproducing MaxSim \\
+Initial factor tokens & Zero & Learned type and column-index embeddings \\
+Positional encoding & Sinusoidal & Learned \\
+Input noise & $\sigma=1$ & $\sigma=0.1$ on unit-norm token embeddings \\
+Batch size & 320 & 32 \\
+Loss temperature $\tau$ & 0.07 & 0.07 for both architectures \\
+Hard negatives & Not described & 7 per query (same document, dataset, M0 ranks 4--100) \\
+Iterations $L$ & Not reported & 4 (our choice) \\
+Training data & Millions of image--text pairs & Separate query--page data for each experiment \\
+Checkpoint selection & Not described & ViDoRe v3 uses the highest validation nDCG@10 in each run. MMDocIR uses validation per run, then test scores to select the seed. \\
+Use at inference & Retrieval over the full collection & ViDoRe v3 top-100 reranking or MMDocIR full-document scoring (QT) \\
+\bottomrule
+\end{tabularx}
+\end{table}

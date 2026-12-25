@@ -1,0 +1,27 @@
+\section{Preliminaries}
+\label{sec:prelim}
+
+\subsection{Task and notation}
+For a text query $q$, we rank a candidate set $C_q$ so that relevant pages appear first. On ViDoRe v3, $C_q$ contains the top 100 pages retrieved by MaxSim from the query's corpus. On MMDocIR, $C_q$ contains every page of the document supplied with $q$. A frozen multi-vector encoder maps the query to $m$ token embeddings $\vq_1,\dots,\vq_m\in\mathbb{R}^{E}$ and a page to $n$ patch embeddings $\vd_1,\dots,\vd_n\in\mathbb{R}^{E}$, all normalized to unit length. For the three backbones used in this report, $E=128$. Query tokens include the query prefix and, where the backbone uses them, the augmentation tokens appended to every query, as in the reference evaluation code. Page tokens include all image patches and prompt tokens.
+
+\subsection{Late interaction (MaxSim)}
+The baseline retriever, denoted M0, scores a page by matching every query token with its most similar patch:
+\begin{equation}
+s_{\mathrm{M0}}(q,d)=\frac{1}{m}\sum_{i=1}^{m}\max_{1\le j\le n}\cos\left(\vq_i,\vd_j\right).
+\label{eq:maxsim}
+\end{equation}
+ColBERT and ColPali use the sum instead of the mean over query tokens. Within one query $m$ is fixed, so both forms give the same ranking. Because all embeddings are unit vectors, the cosine equals the inner product.
+
+\subsection{QuARI}
+QuARI \cite{quari} targets single-vector retrieval, where the query and each document are represented by one embedding. A hypernetwork $H_\theta$ reads the query embedding and outputs a modified query $\vq'$ and two factor matrices $\mU,\mV\in\mathbb{R}^{E\times r}$. The query-specific transformation is $\mT=\mU\mV^{\top}$, of rank at most $r$, and the score is
+\begin{equation}
+s_{\mathrm{QuARI}}(q,d)=\cos\left(\vq',\mT\vd\right)=\frac{\vq'^{\top}\mT\vd}{\lVert\vq'\rVert\,\lVert\mT\vd\rVert}.
+\label{eq:quari}
+\end{equation}
+The hypernetwork is a transformer that processes the query embedding together with $2r$ learnable tokens, one per column of $\mU$ and $\mV$, and refines these tokens over several iterations. It is trained with a symmetric contrastive loss, noise added to the query embedding and soft targets from nearest-neighbour semi-positives.
+
+The normalization by $\lVert\mT\vd\rVert$ is what makes the transformation act on the document. Without it,
+\begin{equation}
+\vq'^{\top}\left(\mT\vd\right)=\left(\mT^{\top}\vq'\right)^{\top}\vd ,
+\end{equation}
+so transforming the document would be equivalent to transforming the query and comparing it with the original document. With the normalization, a document whose energy lies in directions that $\mT$ attenuates loses its advantage, and documents are re-ranked by the directions that the query emphasizes.

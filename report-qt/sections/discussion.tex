@@ -1,0 +1,49 @@
+\clearpage
+\section{Discussion and Conclusion}
+\label{sec:discussion}
+
+\subsection{Discussion}
+\textbf{Why might QT outperform QMVU?} Consider the query ``revenue in 2019''. If the heading separates training pages better than the year, QMVU can increase the margin by moving the year token towards the revenue token. MaxSim lets both match the same patch. This can hurt when two tables share the heading but differ in year.
+
+Fix the transformed pages. Let $g(x)$ be the difference between token $x$'s best cosine matches on the relevant and competing pages. Replacing unit token $x$ by unit token $y$ changes either maximum by at most $\lVert x-y\rVert_2$, since every normalized patch has unit norm. Hence
+\[
+  |g(x)-g(y)| \leq 2\lVert x-y\rVert_2.
+\]
+If the revenue token matches both tables equally well, its margin is zero. As the year token approaches it, the year token's ability to distinguish the tables vanishes.
+
+QT preserves the angles between the original query tokens while adapting the patches. This constraint may help QT generalize when the backbone already separates the year from the topic. It cannot ensure that the patches retain this distinction. We will test whether QMVU actually brings these tokens closer (Section~\ref{sec:future-work}).
+
+\textbf{Distinguishing details and suppressing noise.} The ViDoRe v3 gains on numeric, tabular and non-textual queries admit two explanations. When a relevant chart overtakes a similar one, the requested series label may contribute more to the relevant page (TM1), or a shared axis label may contribute less to its competitor (TM2).
+
+MMDocIR offers a way to probe the second explanation. QT moves more repeated false positives out of the top three than into it. Yet at the same starting rank, these pages fall more often than other irrelevant pages in only four of nine comparisons (Section~\ref{sec:mmd-control}). Table evidence also matters. On ColPali and ColSmol, gains on questions with table evidence account for the positive average in the repeated false positives group (Table~\ref{tab:mmd-overlap}).
+
+Across both tasks, distinguishing the two mechanisms requires tracing which token--patch matches changed on the relevant page and its competitors.
+
+\subsection{Limitations}
+\begin{itemize}
+\item \textbf{Candidate coverage and cost.} On ViDoRe v3, neither method can recover a page outside the M0 top 100. On both tasks, scoring costs grow with the number of candidate pages and patches.
+\item \textbf{One transformation per query.} All query tokens share the same transformation, although different tokens (for example, an entity name and a year) may need different directions.
+\end{itemize}
+
+\newpage
+\begin{itemize}
+\item \textbf{Matched runs.} The ViDoRe v3 comparison uses one training seed on each of three backbones. A single common temperature leaves sensitivity to temperature unmeasured.
+\item \textbf{Evaluation scope.} ViDoRe v3 results apply to the project set defined in Section~\ref{sec:groups-setup}. On MMDocIR we select one run per backbone using test nDCG@10. We developed the MMDocIR group rules after inspecting results, but assign membership using M0 rankings and labels alone. The intervals do not account for these choices.
+\item \textbf{Training data.} The ViDoRe v3 experiment uses English training data and removes only exact matches to test pages and queries. MMDocIR training also screens for similar page images. The separate training sets and candidate pools preclude a direct comparison of task difficulty or a test of transfer.
+\item \textbf{Differences from QuARI.} QuARI does not specify the number of refinement iterations, so we use four. Differences in rank, initialization, batch size and training scale also limit direct comparison with the original configuration (Table~\ref{tab:deviations}).
+\end{itemize}
+
+\subsection{Future work}
+\label{sec:future-work}
+\begin{itemize}
+\item \textbf{Test whether token updates weaken discrimination.} Pair tables that share a heading but differ in the requested year. Hold QMVU's page transformation fixed and score each pair with the original and updated tokens. Test whether the year token moves closer to the topic token and loses its margin $g$ on the same queries. Compare with QT across seeds at matched training steps on queries chosen independently of model scores.
+\item Measure how the strongest matches for years, row labels and repeated headers change the score margin between a relevant page and its closest competitor.
+\item Measure reranking latency as the candidate pool grows and test whether separate transformations for different query tokens justify their cost.
+\end{itemize}
+
+\subsection{Conclusion}
+Our goal was to help MaxSim distinguish similar pages and discount misleading matches. QT adapts stored page embeddings to each query without retraining the backbone or rebuilding the index.
+
+On the ViDoRe v3 project set, QT's gains over MaxSim are larger for numeric, tabular and non-textual queries than for other queries. On MMDocIR, gains are largest for questions with table evidence. Both patterns support the idea that QT helps distinguish similar pages by emphasizing details such as a year or row label (TM1).
+
+Evidence for noise suppression (TM2) is more tentative. On MMDocIR, repeated false positives fall more often than they rise, but other irrelevant pages often fall just as readily from the same starting rank.

@@ -1,0 +1,57 @@
+\subsubsection*{Raw responses and extracted fields}
+The site screenshots show what a visitor sees. Figure~\ref{fig:raw-response-samples} pairs the raw responses, the page or feed content before extraction, with the fields the crawler extracts. Alonhadat and Phongtro123 supply HTML listing cards. Nhà Tốt returns listing records in JSON.
+
+\begingroup
+\newcommand{\rawline}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\rawblock}[1]{%
+  \begin{minipage}[t]{\linewidth}
+  \setstretch{1.04}\footnotesize\raggedright
+  #1\par
+  \end{minipage}}
+\begin{center}
+\begin{minipage}{0.98\linewidth}
+\centering\small
+\begin{tabularx}{\linewidth}{@{}p{0.61\linewidth} L@{}}
+\toprule
+\textbf{Selected raw response fields} & \textbf{Extracted fields} \\
+\midrule
+\multicolumn{2}{@{}l@{}}{\textbf{(a) Alonhadat} \quad \texttt{p5.html} \quad Apartment listing card} \\[2pt]
+\rawblock{%
+\rawline{<span itemprop='price' content='15000000'>}\\
+\hspace*{1em}\rawline{15 triệu /&nbsp;tháng}\\
+\rawline{</span>}\\
+\rawline{<span itemprop='value'>74</span>}\\
+\rawline{<span itemprop='unitText'>m²</span>}} &
+\texttt{price\_vnd} is 15,000,000 from the \texttt{content} attribute.\par
+\texttt{area\_raw} is \texttt{"74"} from the area span. \\
+\addlinespace
+\midrule
+\multicolumn{2}{@{}l@{}}{\textbf{(b) Phongtro123} \quad \texttt{p22.html} \quad Apartment listing card} \\[2pt]
+\rawblock{%
+\rawline{<span class="text-green fw-semibold fs-6">}\\
+\hspace*{1em}\rawline{14 triệu/tháng}\\
+\rawline{</span>}\\
+\rawline{<span class="dot mx-2"></span>}\\
+\rawline{<span>105 m<sup>2</sup></span>}} &
+\texttt{price\_vnd} is 14,000,000 after converting the displayed monthly quote.\par
+\texttt{area\_m2} is 105 from the span after the dot. \\
+\addlinespace
+\midrule
+\multicolumn{2}{@{}l@{}}{\textbf{(c) Nhà Tốt} \quad \texttt{p7.json} \quad Room record in \texttt{ads[0]}} \\[2pt]
+\rawblock{%
+\rawline{"price": 2700000,}\\
+\rawline{"price_string": "2,7 triệu/tháng",}\\
+\rawline{"size": 25,}\\
+\rawline{"type": "u"}} &
+\texttt{price} is 2,700,000 from the numeric JSON field.\par
+\texttt{area\_raw} is 25 from \texttt{size}. The feed uses \texttt{type="u"} for rentals. \\
+\bottomrule
+\end{tabularx}
+\captionof{figure}{Excerpts from three saved rental listing responses. The left column shows the HTML or JSON the crawler reads. The right column shows the fields it extracts.}
+\label{fig:raw-response-samples}
+\source{Saved response files. Appendix~\ref{app:provenance} explains how we verified them.}
+\end{minipage}
+\end{center}
+\endgroup
+
+\textbf{Posting-date check.} The crawler could read the illustrated Phongtro123 page, and the posting-date filter excluded its listings. Its first card shows 15 September 2025. All 20 cards show posting dates in August or September 2025, before the window starts on 1 November 2025.

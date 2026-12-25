@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đề xuất đề tài: Áp dụng QuARI vào truy hồi tài liệu đa vector</title><style>
+:root{--bg:#fafaf8;--panel:#ffffff;--ink:#1d2433;--muted:#5b6678;--line:#dfe3ea;--accent:#2b5fb4;--accent-soft:#e8f0fc;
+--code-bg:#f1f3f7;--warn-bg:#fff6e0;--warn-line:#d9a21b;--th:#eef2f8;--shadow:0 1px 3px rgba(20,30,50,.08)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14181f;--panel:#1b212b;--ink:#e4e8ef;--muted:#9aa6b8;
+--line:#2d3644;--accent:#7fadf0;--accent-soft:#1f2e47;--code-bg:#232b38;--warn-bg:#33291a;--warn-line:#c99a2e;--th:#232b38;--shadow:none}}
+:root[data-theme=dark]{--bg:#14181f;--panel:#1b212b;--ink:#e4e8ef;--muted:#9aa6b8;--line:#2d3644;--accent:#7fadf0;
+--accent-soft:#1f2e47;--code-bg:#232b38;--warn-bg:#33291a;--warn-line:#c99a2e;--th:#232b38;--shadow:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);max-width:1320px;margin:0 auto}
+nav{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:28px 18px 28px 24px;border-right:1px solid var(--line);font-size:14.5px;line-height:1.45}
+nav .ttl{font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:5px 10px;border-left:3px solid transparent;border-radius:0 6px 6px 0}
+nav a.l3{padding-left:24px;font-size:13.5px}nav a:hover{color:var(--ink);background:var(--accent-soft)}
+nav a.on{color:var(--accent);border-left-color:var(--accent);background:var(--accent-soft);font-weight:600}
+nav .tools{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent);color:var(--accent)}
+main{padding:44px 56px 90px;min-width:0}
+article{max-width:860px}
+h1{font-size:2.05rem;line-height:1.25;margin:0 0 .6em;letter-spacing:-.01em}
+h2{font-size:1.55rem;margin:2.3em 0 .6em;padding-bottom:.35em;border-bottom:2px solid var(--line);line-height:1.3}
+h3{font-size:1.18rem;margin:1.9em 0 .5em;color:var(--accent)}
+h4{font-size:1.03rem;margin:1.5em 0 .4em}
+p{margin:.8em 0}ul,ol{padding-left:1.5em}li{margin:.3em 0}li>p{margin:.3em 0}
+a{color:var(--accent)}strong{font-weight:650}hr{border:0;border-top:1px solid var(--line);margin:2.2em 0}
+code{font:0.88em ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;background:var(--code-bg);padding:.12em .38em;border-radius:5px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:14px 18px;overflow-x:auto;line-height:1.55;box-shadow:var(--shadow)}
+pre code{background:none;padding:0;font-size:.88rem}
+.tw{overflow-x:auto;margin:1.2em 0;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:var(--shadow)}
+table{border-collapse:collapse;width:100%;font-size:.94rem;line-height:1.5}
+th,td{padding:9px 13px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--th);font-weight:650;white-space:nowrap}tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+blockquote{margin:1.4em 0;padding:12px 18px;background:var(--warn-bg);border-left:5px solid var(--warn-line);border-radius:0 10px 10px 0}
+blockquote p{margin:.4em 0}
+.hl{background:var(--accent-soft);border-radius:4px}
+#top{position:fixed;right:22px;bottom:22px;display:none;box-shadow:var(--shadow)}
+@media (max-width:980px){.layout{grid-template-columns:1fr}nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+main{padding:26px 18px 70px}}
+@media print{nav,#top{display:none}.layout{display:block}main{padding:0}body{background:#fff;color:#000;font-size:11.5pt}
+pre,.tw,blockquote{box-shadow:none;break-inside:avoid}h2,h3{break-after:avoid}a{color:#000}}
+</style></head>
+<body><div class="layout"><nav><p class="ttl">Mục lục</p><a class="l2" href="#s1">Tóm tắt dành cho người đọc nhanh</a><a class="l2" href="#s2">1. Khác biệt giữa multi-vector và single-vector</a><a class="l3" href="#s3">1.1. Nền tảng: truy hồi bằng vector</a><a class="l3" href="#s4">1.2. Single-vector: mỗi trang một vector</a><a class="l3" href="#s5">1.3. Multi-vector: mỗi vùng một vector</a><a class="l3" href="#s6">1.4. Bảng so sánh</a><a class="l3" href="#s7">1.5. Ví dụ minh hoạ</a><a class="l2" href="#s8">2. Những hạn chế của multi-vector</a><a class="l3" href="#s9">2.1. Dung lượng lưu trữ lớn</a><a class="l3" href="#s10">2.2. Chi phí so khớp cao</a><a class="l3" href="#s11">2.3. Biểu diễn trang cố định, không phụ thuộc câu hỏi</a><a class="l3" href="#s12">2.4. Mỗi token chọn ô độc lập</a><a class="l3" href="#s13">2.5. Khớp giả do lấy giá trị lớn nhất</a><a class="l3" href="#s14">2.6. Không phải mọi hạn chế đều có cùng lời giải</a><a class="l2" href="#s15">3. Motivation: vì sao áp dụng QuARI vào multi-vector</a><a class="l3" href="#s16">3.1. QuARI làm gì</a><a class="l3" href="#s17">3.2. Khoảng trống nghiên cứu</a><a class="l3" href="#s18">3.3. Đề tài có thể giải quyết được gì</a><a class="l3" href="#s19">3.4. Vị trí so với các nghiên cứu liên quan</a><a class="l2" href="#s20">4. Những hạn chế có thể gặp khi áp dụng vào multi-vector</a><a class="l3" href="#s21">4.1. Có thể dư thừa</a><a class="l3" href="#s22">4.2. Mất thông tin do hạng thấp</a><a class="l3" href="#s23">4.3. Phóng đại ô nhiễu khi chuẩn hoá</a><a class="l3" href="#s24">4.4. Một phép biến đổi cho nhiều token</a><a class="l3" href="#s25">4.5. Không tạo được thông tin mới</a><a class="l3" href="#s26">4.6. Chi phí tại thời điểm truy vấn</a><a class="l3" href="#s27">4.7. Khó khăn về dữ liệu huấn luyện</a><a class="l2" href="#s28">5. Methodology</a><a class="l3" href="#s29">5.1. Câu hỏi và giả thuyết</a><a class="l3" href="#s30">5.2. Kiến trúc đề xuất</a><a class="l3" href="#s31">5.3. Cơ sở toán học</a><a class="l3" href="#s32">5.4. Dữ liệu huấn luyện và dữ liệu đánh giá</a><a class="l3" href="#s33">5.5. Cái gì được huấn luyện, và huấn luyện như thế nào</a><a class="l3" href="#s34">5.6. Thiết kế thí nghiệm: đi từ rẻ đến đắt</a><a class="l3" href="#s35">5.7. Độ đo và kiểm định</a><a class="l3" href="#s36">5.8. Tiêu chí dừng đặt trước</a><a class="l2" href="#s37">6. Bài toán thực tế sẽ gắn với mô hình multi-vector</a><a class="l3" href="#s38">6.1. Bài toán: tìm trang bằng chứng trong kho tài liệu PDF</a><a class="l3" href="#s39">6.2. Vì sao multi-vector phù hợp</a><a class="l3" href="#s40">6.3. Vị trí trong một hệ thống hoàn chỉnh</a><a class="l3" href="#s41">6.4. Phạm vi và cách đánh giá</a><a class="l2" href="#s42">Kết luận: điều đề tài xin được tiếp tục</a><a class="l2" href="#s43">Tài liệu tham khảo</a>
+<div class="tools"><button id="theme" type="button">Sáng / tối</button><button type="button" onclick="print()">In</button></div></nav>
+<main><article><h1>Đề xuất đề tài: Áp dụng QuARI vào truy hồi tài liệu đa vector</h1>
+<p><strong>Tên dự kiến:</strong> Đánh giá phép biến đổi đặc trưng phụ thuộc truy vấn trong truy hồi tài liệu đa vector</p>
+<p><strong>Trạng thái của đề tài:</strong> đây là một câu hỏi nghiên cứu cần được kiểm chứng, chưa phải một phương pháp đã được chứng minh. Hiện chưa có kết quả nào cho thấy phương pháp vượt mô hình gốc. Tài liệu này trình bày vấn đề, lý do nghiên cứu, cơ sở toán học và cách kiểm chứng, không báo cáo số liệu thực nghiệm.</p>
+<h2 id="s1">Tóm tắt dành cho người đọc nhanh</h2>
+<p>Bài toán là: <strong>người dùng đặt câu hỏi bằng ngôn ngữ tự nhiên, hệ thống tìm đúng trang trong một kho lớn PDF hoặc ảnh tài liệu.</strong></p>
+<p>Các hệ thống đa vector như ColPali và ColQwen biểu diễn mỗi trang bằng hàng trăm vector nhỏ. Chúng giữ được nhiều chi tiết, nhưng vector của trang được tính trước và cố định, không thay đổi theo câu hỏi.</p>
+<p>QuARI là một phương pháp cho hệ thống đơn vector. Nó dùng câu hỏi để tạo một &quot;bộ lọc&quot; riêng, rồi áp bộ lọc đó lên vector của tài liệu trước khi so sánh.</p>
+<p>Đề tài hỏi: <strong>bộ lọc kiểu QuARI có còn tác dụng khi chuyển sang hệ thống đa vector không, và nó cần được thiết kế ra sao?</strong> Cả hai câu trả lời &quot;có&quot; và &quot;không&quot; đều có giá trị, nếu được đo bằng thí nghiệm có đối chứng và tiêu chí dừng đặt trước.</p>
+<hr />
+<h2 id="s2">1. Khác biệt giữa multi-vector và single-vector</h2>
+<h3 id="s3">1.1. Nền tảng: truy hồi bằng vector</h3>
+<p>Máy tính so sánh câu hỏi với tài liệu bằng cách đổi mỗi thứ thành một dãy số gọi là <strong>vector</strong>. Hai nội dung càng gần nghĩa thì vector của chúng càng giống nhau. Độ giống thường đo bằng <strong>cosine</strong>: giá trị từ −1 đến 1, càng lớn càng giống.</p>
+<p>Khác biệt giữa hai trường phái nằm ở <strong>số vector dùng cho mỗi tài liệu</strong>.</p>
+<h3 id="s4">1.2. Single-vector: mỗi trang một vector</h3>
+<p>Toàn bộ trang được nén thành một vector duy nhất. Điểm số rất đơn giản:</p>
+<pre><code class="language-text">Điểm(câu hỏi, trang) = cos(q, d)
+</code></pre>
+<p>Có thể hình dung như <strong>viết một câu tóm tắt cho cả trang</strong>, rồi so câu hỏi với câu tóm tắt đó. Cách này nhanh và gọn, nhưng dễ mất chi tiết nhỏ. Một con số trong bảng hay một chú thích biểu đồ có thể không còn rõ trong bản tóm tắt.</p>
+<p>Các ví dụ tiêu biểu là CLIP và SigLIP.</p>
+<h3 id="s5">1.3. Multi-vector: mỗi vùng một vector</h3>
+<p>Trang được chia thành nhiều ô nhỏ, mỗi ô có một vector riêng. Câu hỏi cũng được tách thành các token (mảnh từ), mỗi token có một vector. Điểm số dùng cơ chế <strong>MaxSim</strong>:</p>
+<pre><code class="language-text">Điểm(câu hỏi, trang) = trung bình theo từng token i của [ max theo từng ô j của sim(q_i, d_j) ]
+</code></pre>
+<p>Đọc thành lời: <strong>mỗi từ trong câu hỏi tự tìm ô giống nó nhất trên trang, rồi gộp các điểm đó lại.</strong> Cách làm này gọi là tương tác muộn (late interaction), được đưa ra trong ColBERT cho văn bản và ColPali cho ảnh tài liệu.</p>
+<p>Có thể hình dung như <strong>giữ lại toàn bộ trang và tra cứu từng từ</strong>, thay vì đọc một câu tóm tắt.</p>
+<h3 id="s6">1.4. Bảng so sánh</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Tiêu chí</th>
+<th>Single-vector</th>
+<th>Multi-vector</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Biểu diễn một trang</td>
+<td>1 vector</td>
+<td>Hàng trăm vector theo vùng</td>
+</tr>
+<tr>
+<td>Biểu diễn câu hỏi</td>
+<td>Thường 1 vector</td>
+<td>Nhiều vector theo token</td>
+</tr>
+<tr>
+<td>Cách so khớp</td>
+<td>So một cặp vector</td>
+<td>Mỗi token tìm ô phù hợp nhất rồi gộp lại</td>
+</tr>
+<tr>
+<td>Điểm mạnh</td>
+<td>Nhanh, chỉ mục nhỏ</td>
+<td>Giữ chi tiết và vị trí, phù hợp bảng, biểu đồ, bố cục</td>
+</tr>
+<tr>
+<td>Điểm yếu</td>
+<td>Mất chi tiết cục bộ</td>
+<td>Tốn lưu trữ và tính toán</td>
+</tr>
+<tr>
+<td>Chi phí chấm 1 trang (E là số chiều)</td>
+<td>Khoảng <code>E</code> phép nhân</td>
+<td>Khoảng <code>m·n·E</code> phép nhân</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ví dụ với <code>m = 30</code> token, <code>n = 700</code> ô, <code>E = 128</code>: multi-vector cần khoảng 2,7 triệu phép nhân cho một trang, còn single-vector chỉ cần 128.</p>
+<h3 id="s7">1.5. Ví dụ minh hoạ</h3>
+<p>Câu hỏi: <em>&quot;Doanh thu của ACME năm 2023 là bao nhiêu?&quot;</em></p>
+<ul>
+<li><strong>Single-vector</strong> chỉ biết trang này nói chung về tài chính của một số công ty. Hai báo cáo tài chính gần giống nhau rất khó phân biệt.</li>
+<li><strong>Multi-vector</strong> có thể gắn &quot;ACME&quot; với ô chứa tên công ty, &quot;2023&quot; với ô chứa năm, &quot;doanh thu&quot; với tiêu đề cột.</li>
+</ul>
+<hr />
+<h2 id="s8">2. Những hạn chế của multi-vector</h2>
+<h3 id="s9">2.1. Dung lượng lưu trữ lớn</h3>
+<p>Mỗi trang cần lưu hàng trăm vector. Với ColQwen (tối đa 768 ô, 128 chiều, mỗi số 2 byte), một trang tốn tới khoảng 192 KiB, chưa kể metadata. Một kho 100.000 trang cần khoảng 20 GB chỉ cho vector.</p>
+<h3 id="s10">2.2. Chi phí so khớp cao</h3>
+<p>Chi phí <code>m·n·E</code> cho mỗi trang khiến việc chấm toàn kho rất tốn kém. Thực tế thường dùng hai tầng: tầng đầu lọc nhanh ra vài trăm trang, tầng sau chấm kỹ. Các công trình như PLAID và MUVERA tập trung giải quyết vấn đề này.</p>
+<h3 id="s11">2.3. Biểu diễn trang cố định, không phụ thuộc câu hỏi</h3>
+<p>Vector của trang được tính một lần, trước khi biết câu hỏi. Việc này tiết kiệm chi phí, nhưng cùng một trang luôn có cùng một biểu diễn, dù người dùng hỏi về con số trong bảng hay về nội dung biểu đồ.</p>
+<p>Phía câu hỏi thì có khả năng tập trung, vì mỗi token tự chọn ô. Nhưng <strong>không gian dùng để so sánh là như nhau cho mọi câu hỏi</strong>. Đây là hạn chế mà đề tài nhắm tới.</p>
+<h3 id="s12">2.4. Mỗi token chọn ô độc lập</h3>
+<p>MaxSim không kiểm tra các ô được chọn có &quot;thuộc về nhau&quot; hay không. Xét bảng sau với câu hỏi &quot;ACME 2023 doanh thu 120&quot;:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Công ty</th>
+<th>Năm</th>
+<th>Doanh thu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ACME</strong></td>
+<td>2022</td>
+<td>90</td>
+</tr>
+<tr>
+<td>BETA</td>
+<td><strong>2023</strong></td>
+<td><strong>120</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Mỗi token đều tìm được ô giống nó, nên trang này có thể được điểm cao dù sai. Vector có tính ngữ cảnh có thể làm giảm vấn đề, vì vậy đây là rủi ro chứ không phải lỗi luôn xảy ra.</p>
+<h3 id="s13">2.5. Khớp giả do lấy giá trị lớn nhất</h3>
+<p>MaxSim lấy max trên hàng trăm ô. Càng nhiều ô, cơ hội để một ô không liên quan (nền trang, lề, chữ trang trí) đạt điểm cao một cách ngẫu nhiên càng lớn. Mức độ thực tế của hiện tượng này cần được đo.</p>
+<h3 id="s14">2.6. Không phải mọi hạn chế đều có cùng lời giải</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Hạn chế</th>
+<th>Hướng xử lý thường gặp</th>
+<th>Đề tài này có nhắm tới không?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lưu trữ lớn</td>
+<td>Nén, giảm chiều</td>
+<td>Không</td>
+</tr>
+<tr>
+<td>So khớp chậm</td>
+<td>Chỉ mục, cắt tỉa</td>
+<td>Không</td>
+</tr>
+<tr>
+<td>Biểu diễn cố định</td>
+<td>Biến đổi theo câu hỏi</td>
+<td><strong>Có, đây là mục tiêu chính</strong></td>
+</tr>
+<tr>
+<td>Token chọn độc lập</td>
+<td>Ràng buộc quan hệ giữa các ô</td>
+<td>Không trực tiếp</td>
+</tr>
+<tr>
+<td>Khớp giả</td>
+<td>Lọc, trọng số</td>
+<td><strong>Có thể, đây là giả thuyết</strong></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s15">3. Motivation: vì sao áp dụng QuARI vào multi-vector</h2>
+<h3 id="s16">3.1. QuARI làm gì</h3>
+<p>QuARI (Xing và cộng sự, 2025) nhận thấy một không gian đặc trưng cố định không phù hợp như nhau với mọi câu hỏi. Vì vậy họ dùng một mạng nhỏ gọi là <strong>hypernetwork</strong>, nghĩa là mạng có nhiệm vụ sinh ra tham số cho một phép tính khác. Mạng này đọc câu hỏi và sinh ra:</p>
+<ul>
+<li>một vector câu hỏi đã điều chỉnh <code>q'</code>;</li>
+<li>một ma trận biến đổi <code>T</code>, được áp lên vector của mọi tài liệu.</li>
+</ul>
+<pre><code class="language-text">(q', T) = H(q)
+T = U·Vᵀ                    (ma trận hạng thấp)
+Điểm = cos(q', T·d)
+</code></pre>
+<p>Hình ảnh dễ hiểu là <strong>kính lọc</strong>: mỗi vector có 128 con số đo nhiều khía cạnh cùng lúc, nhưng với một câu hỏi cụ thể chỉ vài khía cạnh là quan trọng. <code>T</code> giữ lại các khía cạnh cần thiết và giảm phần còn lại. Câu hỏi khác thì dùng kính lọc khác.</p>
+<p>Điểm hấp dẫn của cách này là <strong>không phải mã hoá lại tài liệu</strong>. Phép nhân ma trận rẻ hơn nhiều so với chạy lại một mô hình lớn.</p>
+<h3 id="s17">3.2. Khoảng trống nghiên cứu</h3>
+<p>QuARI được thiết kế và đánh giá trên single-vector. Khi chuyển sang multi-vector có một câu hỏi chưa rõ:</p>
+<ul>
+<li>Lý do QuARI hiệu quả là vector toàn ảnh trộn lẫn nhiều khía cạnh, nên cần tách ra.</li>
+<li>Vector của một ô đã mang tính cục bộ, và câu hỏi đã có từng token tự chọn ô.</li>
+</ul>
+<p>Vậy <strong>multi-vector có còn cần bộ lọc theo câu hỏi không, hay cơ chế MaxSim đã làm phần lớn công việc đó?</strong> Câu hỏi này chưa có câu trả lời, nên đáng được kiểm chứng.</p>
+<h3 id="s18">3.3. Đề tài có thể giải quyết được gì</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Vấn đề</th>
+<th>Cách QuARI có thể giúp</th>
+<th>Mức độ chắc chắn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Không gian so sánh cố định cho mọi câu hỏi</td>
+<td>Mỗi câu hỏi có một phép biến đổi riêng</td>
+<td>Giả thuyết chính</td>
+</tr>
+<tr>
+<td>Khớp giả từ ô nhiễu</td>
+<td>Giảm các hướng đặc trưng không liên quan</td>
+<td>Giả thuyết, cũng có thể phản tác dụng (mục 4.3)</td>
+</tr>
+<tr>
+<td>Câu hỏi khó, cần phân biệt tinh vi</td>
+<td>Nhấn mạnh đúng đặc trưng phân biệt</td>
+<td>Giả thuyết</td>
+</tr>
+<tr>
+<td>Tận dụng hệ thống sẵn có</td>
+<td>Giữ nguyên encoder và vector đã lưu</td>
+<td>Đúng về mặt thiết kế</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Đề tài không hứa sẽ giải quyết:</strong> giảm dung lượng lưu trữ, tăng tốc tìm toàn kho, hoặc đảm bảo các ô được chọn cùng thuộc một bản ghi trong bảng.</p>
+<h3 id="s19">3.4. Vị trí so với các nghiên cứu liên quan</h3>
+<ul>
+<li><strong>ColBERT, ColPali:</strong> nền tảng late interaction, biểu diễn trang không phụ thuộc câu hỏi.</li>
+<li><strong>QuARI:</strong> biến đổi phụ thuộc câu hỏi, nhưng cho single-vector.</li>
+<li><strong>Argus-Retriever (preprint 2026):</strong> cũng làm late interaction phụ thuộc câu hỏi, nhưng bằng cách gộp trang theo vùng và định tuyến qua các chuyên gia (Mixture-of-Experts) trong một mô hình được huấn luyện.</li>
+</ul>
+<p>Vì đã có công trình như Argus, đề tài <strong>không tuyên bố là nghiên cứu đầu tiên</strong>. Điểm khác biệt cần kiểm chứng là: một phép biến đổi tuyến tính gọn nhẹ, áp trên vector có sẵn của một encoder đóng băng, có đem lại giá trị với chi phí thấp không. Cần tiếp tục rà soát tài liệu trước khi đưa ra bất kỳ tuyên bố nào về tính mới.</p>
+<hr />
+<h2 id="s20">4. Những hạn chế có thể gặp khi áp dụng vào multi-vector</h2>
+<h3 id="s21">4.1. Có thể dư thừa</h3>
+<p>Như mục 3.2, MaxSim có thể đã xử lý phần lớn việc &quot;tập trung theo câu hỏi&quot;. Khi đó bộ lọc không đem thêm lợi ích, thậm chí làm giảm chất lượng. Đây là rủi ro lớn nhất về mặt khoa học.</p>
+<h3 id="s22">4.2. Mất thông tin do hạng thấp</h3>
+<p>Nếu <code>T</code> có hạng <code>r</code> nhỏ hơn số chiều <code>E</code>, nó bỏ đi một phần thông tin ngay cả khi chưa học gì. Nếu phần bị bỏ có ích, mạng học khó khôi phục lại. Do đó <code>r</code> phải được coi là biến thí nghiệm, không nên chép nguyên từ QuARI, vì QuARI làm việc trên vector có số chiều lớn hơn nhiều.</p>
+<h3 id="s23">4.3. Phóng đại ô nhiễu khi chuẩn hoá</h3>
+<p>QuARI chuẩn hoá <code>T·d</code> về độ dài 1. Với single-vector, việc này tương đối an toàn. Với multi-vector, một ô gần như không có thông tin trong vùng được giữ lại cũng bị kéo lên độ dài 1, và MaxSim có thể chọn đúng ô đó. Đề tài cần đo hiện tượng này và thử thêm cách chuẩn hoá mềm:</p>
+<pre><code class="language-text">sim = q'·T·d / ( ‖T·d‖ + κ·‖d‖ )
+</code></pre>
+<h3 id="s24">4.4. Một phép biến đổi cho nhiều token</h3>
+<p>QuARI chỉ có một <code>T</code> cho mỗi câu hỏi. Trong multi-vector, các token của cùng một câu hỏi có thể cần các khía cạnh khác nhau: &quot;ACME&quot; cần tên riêng, &quot;2023&quot; cần con số. Một <code>T</code> chung có thể không phục vụ tốt cho mọi token. Dùng nhiều <code>T</code> thì tăng chi phí và nguy cơ học quá khớp.</p>
+<h3 id="s25">4.5. Không tạo được thông tin mới</h3>
+<p><code>T</code> là phép biến đổi tuyến tính trên vector có sẵn. Nếu encoder không phân biệt được &quot;120&quot; với &quot;721&quot; thì không phép biến đổi nào cứu được. Chính bài báo QuARI cũng nêu giới hạn này.</p>
+<h3 id="s26">4.6. Chi phí tại thời điểm truy vấn</h3>
+<p>Vì <code>T</code> đổi theo câu hỏi, không thể tính trước <code>T·d</code>, và chỉ mục được xây trong không gian gốc không dùng trực tiếp được cho không gian đã biến đổi. Phương án thực tế là dùng tầng đầu để lọc ứng viên, rồi áp <code>T</code> khi chấm lại. Ngoài ra hypernetwork cũng tốn thời gian chạy cho mỗi câu hỏi. Phương pháp vì thế <strong>không miễn phí</strong>, và phải đo thời gian thực tế.</p>
+<h3 id="s27">4.7. Khó khăn về dữ liệu huấn luyện</h3>
+<p>Bộ dữ liệu thường dùng để huấn luyện chính là bộ encoder đã từng học. Hypernetwork học trên dữ liệu này có thể không còn nhiều điều mới để học, đồng thời không học được từ những lỗi mà encoder mắc phải trên dữ liệu lạ. Cần bổ sung nguồn dữ liệu khác và kiểm tra trùng lặp với tập đánh giá.</p>
+<hr />
+<h2 id="s28">5. Methodology</h2>
+<h3 id="s29">5.1. Câu hỏi và giả thuyết</h3>
+<p><strong>Câu hỏi nghiên cứu:</strong> phép biến đổi đặc trưng phụ thuộc câu hỏi có cải thiện truy hồi multi-vector so với mô hình gốc không, và phần nào của nó tạo ra thay đổi?</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Giả thuyết</th>
+<th>Nội dung</th>
+<th>Được kiểm tra bằng cách so với</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H1</td>
+<td>Phương pháp đề xuất tốt hơn mô hình gốc</td>
+<td>Mô hình gốc</td>
+</tr>
+<tr>
+<td>H2</td>
+<td>Phần <strong>phụ thuộc câu hỏi</strong> có giá trị riêng</td>
+<td>Một <code>T</code> dùng chung cho mọi câu hỏi</td>
+</tr>
+<tr>
+<td>H3</td>
+<td>Việc <strong>biến đổi tài liệu và chuẩn hoá</strong> có giá trị riêng</td>
+<td>Chỉ sửa câu hỏi</td>
+</tr>
+<tr>
+<td>H4</td>
+<td>Chuẩn hoá mềm giảm được khớp giả</td>
+<td>Cosine chuẩn</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="s30">5.2. Kiến trúc đề xuất</h3>
+<pre><code class="language-text">Câu hỏi --&gt; Encoder đóng băng --&gt; Q (m token)
+                                   |
+                                   v
+                     Hypernetwork (Transformer nhỏ, học được)
+                         |                       |
+                         v                       v
+               câu hỏi đã điều chỉnh Q'     U, V  --&gt;  T = U·Vᵀ
+                         |                       |
+Trang --&gt; Encoder đóng băng --&gt; D (n ô, lưu sẵn) |
+                         |                       v
+                         |                  T·d_j cho mọi ô
+                         v                       v
+          Điểm(Q, D) = trung bình_i [ max_j sim(q'_i, T·d_j) ]
+</code></pre>
+<p>Các lựa chọn thiết kế:</p>
+<ul>
+<li><strong>Encoder đóng băng:</strong> dùng ColQwen2.5, không huấn luyện lại. Chỉ học hypernetwork.</li>
+<li><strong>Không có mạng nào xử lý trang:</strong> trang chỉ chịu tác động của phép nhân <code>T</code>.</li>
+<li><strong>Giữ đủ token câu hỏi:</strong> không gộp câu hỏi thành một vector, để bảo toàn tính multi-vector.</li>
+<li><strong>Theo sát QuARI:</strong> token U/V khởi tạo bằng 0 và được tinh chỉnh lặp lại qua Transformer; thêm nhiễu vào câu hỏi khi huấn luyện; dùng các mẫu &quot;dương một phần&quot; (trang rất giống trang đúng).</li>
+<li><strong>Thay đổi riêng cho multi-vector:</strong> thay cosine đơn bằng MaxSim; thử nghiệm chuẩn hoá mềm; khởi tạo để điểm xuất phát gần với mô hình gốc (mục 5.3, Mệnh đề 3).</li>
+<li><strong>Hàm mất mát:</strong> contrastive hai chiều, tức là câu hỏi phải chọn đúng trang và trang phải chọn đúng câu hỏi trong một lô dữ liệu.</li>
+</ul>
+<h3 id="s31">5.3. Cơ sở toán học</h3>
+<p>Phần này gồm những điều <strong>có thể chứng minh</strong>. Chúng mô tả tính chất của phương pháp và giới hạn của nó, nhưng <strong>không có chứng minh nào cho thấy độ chính xác chắc chắn tăng</strong>, vì điều đó phụ thuộc vào dữ liệu và chỉ có thể kiểm tra bằng thực nghiệm.</p>
+<p>Quy ước: <code>q'</code>, <code>d</code> là vector độ dài 1.</p>
+<p><strong>Mệnh đề 1: nếu không chuẩn hoá, QuARI chỉ còn là sửa câu hỏi.</strong></p>
+<pre><code class="language-text">q'ᵀ (T d) = (Tᵀ q')ᵀ d
+</code></pre>
+<p>Vế phải cho thấy có thể thay <code>T</code> bằng một vector câu hỏi mới <code>Tᵀq'</code> rồi so với tài liệu gốc.</p>
+<p><em>Hệ quả:</em> cách làm này có lợi là dùng lại được chỉ mục cũ và không phải nhân <code>T</code> với tài liệu. Tuy nhiên nó <strong>không còn lọc tài liệu theo từng ô</strong>, nên nó là một đối chứng cần so sánh, không phải cách &quot;tăng tốc miễn phí&quot; cho QuARI. Một đề xuất áp dụng QuARI bằng cách chỉ biến đổi câu hỏi đã làm mất đúng cơ chế cần kiểm chứng.</p>
+<p><strong>Mệnh đề 2: khi có chuẩn hoá, không thể quy về sửa câu hỏi.</strong></p>
+<p>Xét trường hợp <code>T = P</code> là phép chiếu trực giao và <code>q'</code> là vector độ dài 1 nằm trong vùng được chiếu. Khi đó:</p>
+<pre><code class="language-text">cos(q', P d) = (q'ᵀ d) / ‖P d‖
+</code></pre>
+<p>Mỗi ô được chia cho <strong>năng lượng của chính nó trong vùng được giữ lại</strong>, và giá trị này khác nhau giữa các ô. Đây chính là phần mà sửa câu hỏi không làm được.</p>
+<p><em>Phản ví dụ chứng minh:</em> trong không gian 2 chiều, chọn <code>T = diag(1, 0)</code> và <code>q' = (1, 0)</code>. Xét bốn tài liệu:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Tài liệu</th>
+<th><code>d</code></th>
+<th><code>cos(q', T d)</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>(1; 0)</td>
+<td>1</td>
+</tr>
+<tr>
+<td>B</td>
+<td>(0,6; 0,8)</td>
+<td>1</td>
+</tr>
+<tr>
+<td>C</td>
+<td>(0,6; −0,8)</td>
+<td>1</td>
+</tr>
+<tr>
+<td>D</td>
+<td>(−0,6; 0,8)</td>
+<td>−1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Giả sử có vector <code>a</code> sao cho <code>aᵀd</code> cho cùng thứ tự. Khi đó B và C phải bằng điểm nhau, nên <code>a₂ = 0</code>. A và B phải bằng điểm nhau, nên <code>0,4·a₁ − 0,8·a₂ = 0</code>, kéo theo <code>a₁ = 0</code>. Vậy <code>a = 0</code>, nhưng khi đó D cũng bằng điểm A, trái với việc D phải thấp hơn. Do đó <strong>không tồn tại vector câu hỏi nào tái tạo được thứ hạng này.</strong> ∎</p>
+<p><em>Ý nghĩa:</em> phép biến đổi kèm chuẩn hoá thực sự mở rộng khả năng biểu diễn so với chỉ sửa câu hỏi. Đây là cơ sở để nghiên cứu nó. Nhưng mạnh hơn không có nghĩa là tốt hơn; cùng công thức này cũng cho thấy rủi ro ở mục 4.3: khi <code>‖P d‖</code> rất nhỏ, mẫu số làm ô đó được phóng đại.</p>
+<p><strong>Mệnh đề 3: hạng thấp mất thông tin; hạng đầy đủ chứa được mô hình gốc.</strong></p>
+<ul>
+<li>
+<p>Nếu <code>r &lt; E</code> thì <code>T = I</code> là không thể, nên phương pháp không biểu diễn đúng được mô hình gốc.</p>
+</li>
+<li>
+<p>Với phép chiếu lên <code>r</code> hướng, phần năng lượng mất đi trung bình nhỏ nhất đạt được khi chọn các hướng chính PCA (định lý Eckart–Young), và bằng:</p>
+<pre><code class="language-text">E[ ‖d − P_r d‖² ] = λ_(r+1) + ... + λ_E
+</code></pre>
+<p>trong đó <code>λ</code> là các trị riêng của ma trận mô-men bậc hai của vector ô.</p>
+</li>
+<li>
+<p>Nếu <code>r = E</code> và khởi tạo <code>U = V</code> là một cơ sở trực chuẩn đầy đủ, thì <code>T = U·Uᵀ = I</code>, và với <code>q' = q</code>, điểm số <strong>đúng bằng MaxSim gốc</strong>.</p>
+</li>
+</ul>
+<p><em>Ý nghĩa:</em> đây là căn cứ để coi <code>r</code> là biến thí nghiệm. Có thể tách bạch hai câu hỏi: mất mát do cắt chiều (đo được mà không cần huấn luyện), và thay đổi do học. Cũng có thể bắt đầu thí nghiệm từ đúng mô hình gốc mà không cần cộng thêm ma trận đơn vị vào công thức.</p>
+<p><strong>Mệnh đề 4: thay đổi điểm số bị chặn bởi độ lệch của phép biến đổi.</strong></p>
+<p><em>Bổ đề về MaxSim.</em> Với hai bảng điểm <code>a_ij</code> và <code>b_ij</code>:</p>
+<pre><code class="language-text">| trung bình_i max_j a_ij − trung bình_i max_j b_ij | ≤ trung bình_i max_j |a_ij − b_ij|
+</code></pre>
+<p>Chứng minh: với từng <code>i</code>, giả sử <code>max a</code> đạt tại <code>j*</code>; khi đó <code>max a − max b ≤ a_ij* − b_ij* ≤ max_j |a_ij − b_ij|</code>. Đổi vai <code>a</code> và <code>b</code> cho chiều ngược lại, rồi lấy trung bình theo <code>i</code>. ∎</p>
+<p><em>Áp dụng.</em> Với <code>x = T d</code>, <code>y = d</code>, và <code>‖d‖ = 1</code>, ta có <code>‖x/‖x‖ − y‖ ≤ 2‖x − y‖</code>. Suy ra:</p>
+<pre><code class="language-text">| Điểm_mới − Điểm_gốc | ≤ max_i ‖q'_i − q_i‖ + 2·‖T − I‖₂  =: δ
+</code></pre>
+<p><em>Hệ quả:</em></p>
+<ul>
+<li>Nếu trang A đang hơn trang B một khoảng lớn hơn <code>2δ</code>, thứ tự của chúng <strong>chắc chắn không đổi</strong>.</li>
+<li>Ngược lại, muốn đảo một cặp đang sai với khoảng cách <code>G</code>, cần <code>δ ≥ G/2</code>.</li>
+</ul>
+<p><em>Ý nghĩa:</em> bộ lọc quá yếu thì không thay đổi được kết quả, còn thay đổi mạnh thì mất bảo đảm giữ thứ tự cũ. Bất đẳng thức này chỉ cho biết thứ hạng có thể thay đổi bao nhiêu, <strong>không cho biết thay đổi đó tốt hay xấu</strong>.</p>
+<p><strong>Mệnh đề 5: chi phí tính toán.</strong></p>
+<p>Không cần dựng ma trận <code>T</code> đầy đủ. Đặt <code>z_j = Vᵀ d_j</code>:</p>
+<pre><code class="language-text">q'_iᵀ T d_j = (Uᵀ q'_i)ᵀ z_j
+‖T d_j‖²    = z_jᵀ (Uᵀ U) z_j
+</code></pre>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Phép tính</th>
+<th>Số phép nhân (bậc lớn)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MaxSim gốc, một trang</td>
+<td><code>m·n·E</code></td>
+</tr>
+<tr>
+<td>Đề xuất, một trang</td>
+<td><code>n·(E·r + r²) + m·n·r</code></td>
+</tr>
+<tr>
+<td>Tính trước một lần cho mỗi câu hỏi</td>
+<td><code>m·E·r + E·r²</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Dung lượng lưu trữ không tăng, vì chỉ lưu vector gốc. Chi phí biến đổi tăng tỷ lệ với số trang được chấm, nên phương án mặc định là <strong>chấm lại các trang ứng viên từ tầng đầu</strong>. Ngoài các phép tính này còn có thời gian chạy hypernetwork, phải đo thực tế.</p>
+<h3 id="s32">5.4. Dữ liệu huấn luyện và dữ liệu đánh giá</h3>
+<p>Hai nhóm dữ liệu được tách riêng: dữ liệu huấn luyện dùng để dạy hypernetwork, còn dữ liệu đánh giá chỉ dùng để đo kết quả. Mỗi mẫu gồm một câu hỏi và trang tài liệu liên quan, ở dạng ảnh.</p>
+<h4>a) Dữ liệu huấn luyện</h4>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Bộ dữ liệu</th>
+<th>Quy mô theo dataset card</th>
+<th>Nội dung</th>
+<th>Lưu ý</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://huggingface.co/datasets/vidore/colpali_train_set"><code>vidore/colpali_train_set</code></a></td>
+<td>118.195 hàng train</td>
+<td>Câu hỏi–trang từ nhiều nguồn: DocVQA, TAT-DQA, arXiv, Infographic-VQA, PDF công khai</td>
+<td>ColQwen <strong>đã từng được huấn luyện trên nguồn này</strong>, nên hypernetwork có thể ít có điều mới để học từ đây</td>
+</tr>
+<tr>
+<td><a href="https://huggingface.co/datasets/llamaindex/vdr-multilingual-train"><code>llamaindex/vdr-multilingual-train</code></a></td>
+<td>496.167 trang PDF, trong đó 280.679 trang có câu hỏi đã lọc</td>
+<td>5 ngôn ngữ: Anh, Tây Ban Nha, Ý, Đức, Pháp. Các trang không có câu hỏi được dùng làm mẫu sai khó</td>
+<td>Nguồn bổ sung, <strong>cần kiểm tra trùng lặp với tập đánh giá</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Số lượng thực tế dùng để huấn luyện sẽ thấp hơn số trong bảng, vì phải loại câu hỏi rỗng, câu hỏi mâu thuẫn và tài liệu trùng với tập đánh giá. Con số cuối cùng được ghi lại sau bước kiểm tra này.</p>
+<p>Mỗi lô huấn luyện lấy một nửa từ ColPali và một nửa từ VDR, để nguồn lớn hơn không lấn át nguồn nhỏ hơn. Dữ liệu được chia theo <strong>tài liệu</strong>: các trang của cùng một PDF không nằm ở cả phần huấn luyện và phần kiểm tra nội bộ (validation).</p>
+<h4>b) Dữ liệu đánh giá</h4>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Bộ dữ liệu</th>
+<th>Quy mô</th>
+<th>Vai trò</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ViDoRe V3</strong>, 8 bộ công khai</td>
+<td>Tổng 19.252 trang, 2.419 câu hỏi tiếng Anh</td>
+<td><strong>Đánh giá chính</strong></td>
+</tr>
+<tr>
+<td><strong>TAT-DQA</strong> (<code>vidore/tatdqa_test</code>, thuộc ViDoRe V1)</td>
+<td>277 trang, 1.663 câu hỏi</td>
+<td>Đánh giá phụ; cũng dùng để xác nhận mô hình gốc được tái lập đúng so với số đã công bố</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chi tiết 8 bộ của ViDoRe V3:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Lĩnh vực</th>
+<th style="text-align:right">Số trang</th>
+<th style="text-align:right">Số câu hỏi tiếng Anh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nhân sự (<code>hr</code>)</td>
+<td style="text-align:right">1.110</td>
+<td style="text-align:right">318</td>
+</tr>
+<tr>
+<td>Tài chính, tiếng Anh (<code>finance_en</code>)</td>
+<td style="text-align:right">2.942</td>
+<td style="text-align:right">309</td>
+</tr>
+<tr>
+<td>Tài chính, tiếng Pháp (<code>finance_fr</code>)</td>
+<td style="text-align:right">2.384</td>
+<td style="text-align:right">320</td>
+</tr>
+<tr>
+<td>Khoa học máy tính (<code>computer_science</code>)</td>
+<td style="text-align:right">1.360</td>
+<td style="text-align:right">215</td>
+</tr>
+<tr>
+<td>Năng lượng (<code>energy</code>)</td>
+<td style="text-align:right">2.225</td>
+<td style="text-align:right">308</td>
+</tr>
+<tr>
+<td>Công nghiệp (<code>industrial</code>)</td>
+<td style="text-align:right">5.244</td>
+<td style="text-align:right">283</td>
+</tr>
+<tr>
+<td>Dược (<code>pharmaceuticals</code>)</td>
+<td style="text-align:right">2.313</td>
+<td style="text-align:right">364</td>
+</tr>
+<tr>
+<td>Vật lý (<code>physics</code>)</td>
+<td style="text-align:right">1.674</td>
+<td style="text-align:right">302</td>
+</tr>
+</tbody>
+</table></div>
+<p>ViDoRe V3 phù hợp vì tài liệu lấy từ các lĩnh vực nghề nghiệp thực tế, nhiều bảng và biểu đồ, có nhãn trang liên quan và khung bằng chứng do con người kiểm tra. Câu hỏi có sẵn bằng 6 ngôn ngữ; hiện tại đánh giá dùng câu hỏi tiếng Anh. Với <code>finance_fr</code>, điều đó có nghĩa là hỏi bằng tiếng Anh trên tài liệu tiếng Pháp.</p>
+<p><strong>Có thể mở rộng thêm nếu còn nguồn lực:</strong> các bộ còn lại của ViDoRe V1 (DocVQA, InfoVQA, ArxivQA, TabFQuAD, ShiftProject, SyntheticDocQA) và ViDoRe V2. Ngoài ra có thể đánh giá ViDoRe V3 với câu hỏi không phải tiếng Anh, để biết việc huấn luyện đa ngôn ngữ có đem lại lợi ích không.</p>
+<h3 id="s33">5.5. Cái gì được huấn luyện, và huấn luyện như thế nào</h3>
+<h4>a) Phần nào được học, phần nào không</h4>
+<p>Encoder ColQwen đã được huấn luyện sẵn và <strong>giữ nguyên</strong>. Thứ duy nhất được học là <strong>hypernetwork</strong>.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Thành phần</th>
+<th>Được học?</th>
+<th>Vai trò</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Encoder ColQwen (khoảng 3 tỷ tham số)</td>
+<td>Không</td>
+<td>Biến ảnh trang và câu hỏi thành vector</td>
+</tr>
+<tr>
+<td>Vector của trang</td>
+<td>Không</td>
+<td>Tính một lần rồi lưu lại, dùng cho cả huấn luyện lẫn tìm kiếm</td>
+</tr>
+<tr>
+<td><strong>Hypernetwork</strong> (khoảng 3,6 triệu tham số với <code>r = 64</code>)</td>
+<td><strong>Có</strong></td>
+<td>Đọc câu hỏi, sinh ra <code>Q'</code> và <code>T</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Có thể hình dung encoder là <strong>người đọc tài liệu đã được đào tạo xong</strong>, còn hypernetwork là <strong>người trợ lý mới</strong>. Trợ lý đọc câu hỏi rồi chỉ cho người đọc biết cần chú ý khía cạnh nào. Ta chỉ đào tạo người trợ lý, nên chi phí huấn luyện nhỏ hơn nhiều so với huấn luyện lại encoder.</p>
+<p>Lưu ý: <code>T</code> <strong>không phải</strong> tham số học trực tiếp. Mỗi câu hỏi có một <code>T</code> khác nhau do hypernetwork sinh ra. Thứ được học là <strong>cách sinh ra <code>T</code></strong>, nên phương pháp áp dụng được cho câu hỏi chưa từng gặp.</p>
+<h4>b) Chuẩn bị trước khi huấn luyện</h4>
+<ol>
+<li>
+<p>Dùng encoder mã hoá toàn bộ trang và câu hỏi một lần, rồi lưu vector xuống đĩa. Khi huấn luyện không cần chạy lại encoder.</p>
+</li>
+<li>
+<p>Với mỗi câu hỏi, chuẩn bị ba loại trang:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Loại trang</th>
+<th>Ý nghĩa</th>
+<th>Lấy từ đâu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Trang đúng</strong></td>
+<td>Trang chứa câu trả lời</td>
+<td>Nhãn của dữ liệu</td>
+</tr>
+<tr>
+<td><strong>Trang sai khó</strong> (hard negative)</td>
+<td>Trang không đúng nhưng trông rất giống, dễ gây nhầm</td>
+<td>Trang mô hình gốc xếp hạng cao, hoặc danh sách có sẵn của VDR</td>
+</tr>
+<tr>
+<td><strong>Trang đúng một phần</strong> (semi-positive)</td>
+<td>Trang rất giống trang đúng, có thể cũng liên quan</td>
+<td>Các trang gần nhất với trang đúng</td>
+</tr>
+</tbody>
+</table></div>
+<p>Trang đúng một phần giúp mô hình không bị phạt nặng khi xếp một trang gần đúng lên cao, lấy theo ý tưởng của QuARI.</p>
+</li>
+<li>
+<p>Tính các hướng PCA từ một mẫu vector ô của phần huấn luyện, dùng làm điểm khởi đầu cho <code>U</code> và <code>V</code>.</p>
+</li>
+</ol>
+<h4>c) Một bước huấn luyện</h4>
+<pre><code class="language-text">1. Lấy một lô câu hỏi (hiện tại: 32 câu, gồm 16 ColPali và 16 VDR)
+2. Thêm một chút nhiễu ngẫu nhiên vào vector câu hỏi (để mô hình không học thuộc)
+3. Hypernetwork đọc câu hỏi, sinh ra Q' và T
+4. Với mỗi cặp câu hỏi–trang trong lô, tính điểm:  S = trung bình_i [ max_j cos(q'_i, T·d_j) ]
+5. Tính hàm mất mát: trang đúng phải có điểm cao hơn các trang còn lại
+6. Lan truyền ngược sai số, chỉ cập nhật tham số của hypernetwork
+</code></pre>
+<p>Chú ý ở bước 4: mỗi câu hỏi dùng <code>T</code> của <strong>chính nó</strong> để biến đổi mọi trang trong lô.</p>
+<h4>d) Hàm mất mát</h4>
+<p>Mô hình được dạy theo hai chiều, gọi là contrastive đối xứng:</p>
+<pre><code class="language-text">Mất mát = ½ · [ Mất mát(câu hỏi → trang) + Mất mát(trang → câu hỏi) ]
+</code></pre>
+<ul>
+<li><strong>Câu hỏi → trang:</strong> trong các trang đang xét, câu hỏi phải chọn đúng trang của mình. Trang đúng có mục tiêu 1, trang đúng một phần có mục tiêu nhỏ hơn, các trang khác có mục tiêu 0.</li>
+<li><strong>Trang → câu hỏi:</strong> trong các câu hỏi của lô, mỗi trang đúng phải chọn đúng câu hỏi của nó.</li>
+</ul>
+<p>Điểm số được chia cho một hằng số nhiệt độ nhỏ rồi đưa qua softmax, nên chênh lệch nhỏ giữa các trang cũng tạo ra tín hiệu học rõ ràng.</p>
+<p>Điểm đặc biệt của đề tài là <strong>đạo hàm phải đi qua MaxSim</strong>. Ở mỗi token, chỉ ô đạt giá trị lớn nhất nhận được tín hiệu học. Vì vậy mô hình học cách thay đổi lựa chọn ô của từng token, chứ không chỉ thay đổi một điểm tổng.</p>
+<h4>e) Cấu hình và cách chọn mô hình</h4>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Mục</th>
+<th>Cấu hình hiện tại</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hypernetwork</td>
+<td>Transformer 4 lớp, 8 head, chiều 256; 4 vòng tinh chỉnh token U/V</td>
+</tr>
+<tr>
+<td>Hạng của <code>T</code></td>
+<td><code>r = 64</code>, là biến thí nghiệm (Mệnh đề 3)</td>
+</tr>
+<tr>
+<td>Bộ tối ưu</td>
+<td>AdamW, learning rate giảm dần từ <code>1e-5</code> xuống <code>2e-7</code>, weight decay <code>0,01</code></td>
+</tr>
+<tr>
+<td>Thời lượng</td>
+<td>3 lượt qua dữ liệu (epoch)</td>
+</tr>
+<tr>
+<td>Chọn mô hình</td>
+<td>Lưu mô hình tốt nhất theo nDCG@10 trên phần validation, <strong>không dùng tập đánh giá</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Các con số trên là điểm xuất phát, chưa phải giá trị tối ưu đã được xác lập. Một số giá trị (như learning rate) lấy từ QuARI, nơi dữ liệu và số chiều khác với bài toán này, nên có thể cần điều chỉnh.</p>
+<h4>f) Sau khi huấn luyện</h4>
+<p>Với câu hỏi mới: encoder mã hoá câu hỏi, hypernetwork sinh <code>Q'</code> và <code>T</code> một lần, rồi <code>T</code> được áp lên vector đã lưu của các trang ứng viên để chấm điểm. <strong>Không cần mã hoá lại trang và không phải huấn luyện lại</strong> khi thêm tài liệu mới, ngoài việc mã hoá tài liệu đó một lần.</p>
+<h3 id="s34">5.6. Thiết kế thí nghiệm: đi từ rẻ đến đắt</h3>
+<p>Nguyên tắc là mỗi bước chỉ thực hiện khi bước trước cho lý do để làm tiếp.</p>
+<p><strong>Bước 1. Đo mất mát do cắt chiều (không huấn luyện).</strong> Chấm điểm bằng MaxSim trong không gian PCA <code>r</code> chiều với nhiều giá trị <code>r</code>. Kết quả cho biết điểm xuất phát thấp hơn mô hình gốc bao nhiêu.</p>
+<p><strong>Bước 2. Đo khoảng cải thiện tối đa.</strong> Với những câu hỏi có nhiều trang đúng, tối ưu <code>T</code> trực tiếp cho từng câu hỏi bằng một nửa số trang đúng, rồi kiểm tra trên nửa còn lại. Nếu cả cách có lợi thế này cũng không vượt mô hình gốc, thì hướng biến đổi tuyến tính khó có giá trị. Đó là kết luận sớm và rẻ.</p>
+<p><strong>Bước 3. So sánh có đối chứng.</strong> Mọi cấu hình dùng cùng dữ liệu và cùng ngân sách huấn luyện:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Cấu hình</th>
+<th>Mô tả</th>
+<th>Kiểm tra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mô hình gốc</td>
+<td>Encoder + MaxSim</td>
+<td>Mốc so sánh</td>
+</tr>
+<tr>
+<td>Chiếu cố định</td>
+<td><code>T</code> là PCA, không học</td>
+<td>Mất mát do cắt chiều</td>
+</tr>
+<tr>
+<td><code>T</code> dùng chung</td>
+<td>Một <code>T</code> học được cho mọi câu hỏi</td>
+<td>H2</td>
+</tr>
+<tr>
+<td>Chỉ sửa câu hỏi</td>
+<td>Có <code>q'</code>, không có <code>T</code></td>
+<td>H3</td>
+</tr>
+<tr>
+<td>Không chuẩn hoá</td>
+<td>Có <code>T</code>, dùng tích vô hướng</td>
+<td>Kiểm chứng Mệnh đề 1</td>
+</tr>
+<tr>
+<td><strong>Đề xuất</strong></td>
+<td><code>q'</code>, <code>T</code> phụ thuộc câu hỏi, cosine</td>
+<td>H1</td>
+</tr>
+<tr>
+<td>Chuẩn hoá mềm</td>
+<td>Như trên, thay mẫu số</td>
+<td>H4</td>
+</tr>
+</tbody>
+</table></div>
+<p>Thêm các biến thể bỏ từng thành phần (không lặp, không nhiễu, không dương một phần), để biết thành phần nào của QuARI còn có ích khi chuyển sang multi-vector.</p>
+<p><strong>Bước 4. Đánh giá đầy đủ.</strong> Chỉ làm với các cấu hình có tín hiệu tốt: dùng toàn bộ dữ liệu, nhiều lần huấn luyện độc lập, toàn bộ các tập đánh giá.</p>
+<h3 id="s35">5.7. Độ đo và kiểm định</h3>
+<ul>
+<li><strong>Chất lượng xếp hạng:</strong> nDCG@10 là độ đo chính, kèm Recall@k và MRR. nDCG@10 có giá trị từ 0 đến 1, càng cao khi các trang đúng càng nằm gần đầu danh sách.</li>
+<li><strong>Kiểm định:</strong> bootstrap ghép cặp theo câu hỏi để có khoảng tin cậy 95%, và nhiều lần huấn luyện độc lập để đo độ dao động. Chênh lệch nhỏ hơn mức dao động giữa các lần huấn luyện thì không được coi là cải thiện.</li>
+<li><strong>Chi phí:</strong> thời gian mỗi câu hỏi (tách riêng hypernetwork và phần chấm điểm), bộ nhớ.</li>
+<li><strong>Phân tích lỗi:</strong> độ dài <code>‖T·d‖</code> của các ô được chọn (kiểm tra mục 4.3), mức khác nhau của <code>T</code> giữa các câu hỏi, kết quả theo lĩnh vực và theo loại câu hỏi.</li>
+</ul>
+<h3 id="s36">5.8. Tiêu chí dừng đặt trước</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Kết quả</th>
+<th>Kết luận</th>
+<th>Hành động</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Đề xuất tốt hơn mô hình gốc và các đối chứng, vượt mức dao động giữa các lần huấn luyện, trên đa số tập dữ liệu</td>
+<td>Có bằng chứng ủng hộ</td>
+<td>Rà soát tài liệu, phân tích, viết công bố</td>
+</tr>
+<tr>
+<td>Tốt hơn mô hình gốc nhưng không hơn <code>T</code> dùng chung</td>
+<td>Có lợi, nhưng không phải nhờ phụ thuộc câu hỏi</td>
+<td>Báo cáo đúng phát hiện này, chuyển trọng tâm</td>
+</tr>
+<tr>
+<td>Bước 2 cho thấy gần như không có khoảng cải thiện</td>
+<td>Biến đổi tuyến tính khó có giá trị trên encoder này</td>
+<td>Dừng hướng này, báo cáo kết quả âm tính</td>
+</tr>
+<tr>
+<td>Không hơn mô hình gốc dù đã có đối chứng đầy đủ</td>
+<td>Không ủng hộ giả thuyết</td>
+<td>Báo cáo kết quả âm tính kèm phân tích nguyên nhân</td>
+</tr>
+</tbody>
+</table></div>
+<p>Các tiêu chí này cần được chốt <strong>trước khi</strong> chạy đánh giá cuối, để tránh đổi độ đo sau khi đã thấy kết quả.</p>
+<hr />
+<h2 id="s37">6. Bài toán thực tế sẽ gắn với mô hình multi-vector</h2>
+<h3 id="s38">6.1. Bài toán: tìm trang bằng chứng trong kho tài liệu PDF</h3>
+<p>Nhiều tổ chức có hàng nghìn báo cáo thường niên, báo cáo ngành, tài liệu kỹ thuật, bài báo khoa học, trong đó thông tin quan trọng nằm ở <strong>bảng, biểu đồ và bố cục nhiều cột</strong>. Người dùng muốn hỏi bằng ngôn ngữ tự nhiên, ví dụ:</p>
+<blockquote>
+<p>&quot;Trang nào trình bày doanh thu theo khu vực của công ty năm 2023?&quot;</p>
+</blockquote>
+<p>Hệ thống trả về <strong>các trang liên quan được xếp hạng</strong>, để người dùng hoặc một mô hình ngôn ngữ đọc tiếp.</p>
+<h3 id="s39">6.2. Vì sao multi-vector phù hợp</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Cách tiếp cận</th>
+<th>Khó khăn với tài liệu này</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Trích chữ bằng OCR rồi tìm văn bản</td>
+<td>Mất cấu trúc bảng, không đọc được biểu đồ, phụ thuộc chất lượng OCR</td>
+</tr>
+<tr>
+<td>Single-vector trên cả trang</td>
+<td>Khó phân biệt các trang gần giống nhau, ví dụ hai báo cáo tài chính cùng mẫu</td>
+</tr>
+<tr>
+<td>Multi-vector trên ảnh trang</td>
+<td>Xử lý trang như ảnh, giữ chi tiết theo vùng</td>
+</tr>
+</tbody>
+</table></div>
+<p>Đề tài bổ sung vào đó một câu hỏi cụ thể. Ví dụ, trang chứa biểu đồ của cả bốn quý và người dùng hỏi về quý 3: <strong>một bộ lọc theo câu hỏi có giúp phân biệt tốt hơn các trang gần giống nhau không?</strong> Đây là kịch bản để kiểm tra, chưa phải khả năng đã được chứng minh.</p>
+<h3 id="s40">6.3. Vị trí trong một hệ thống hoàn chỉnh</h3>
+<pre><code class="language-text">Câu hỏi
+  --&gt; Tầng 1: lọc nhanh, lấy vài trăm trang ứng viên
+  --&gt; Tầng 2: chấm lại bằng MaxSim kèm phép biến đổi theo câu hỏi    &lt;-- phạm vi đề tài
+  --&gt; Trả về k trang đầu làm bằng chứng
+  --&gt; (ngoài phạm vi) Mô hình ngôn ngữ đọc trang và trả lời, có trích dẫn
+</code></pre>
+<p>Mô hình này là thành phần truy hồi cho hệ thống RAG (hỏi đáp dựa trên tài liệu). Nếu trang đúng không được tìm thấy thì mô hình ngôn ngữ phía sau không thể trả lời đúng, nên truy hồi là khâu nền tảng.</p>
+<h3 id="s41">6.4. Phạm vi và cách đánh giá</h3>
+<ul>
+<li><strong>Trong phạm vi:</strong> độ chính xác xếp hạng trang và chi phí chấm điểm.</li>
+<li><strong>Ngoài phạm vi:</strong> độ đúng của câu trả lời cuối, chất lượng trích dẫn, triển khai thực tế.</li>
+<li><strong>Dữ liệu đánh giá gần với thực tế:</strong> ViDoRe V3 gồm tài liệu từ nhiều lĩnh vực nghề nghiệp, với nhãn do con người kiểm tra.</li>
+<li><strong>Lĩnh vực nhạy cảm</strong> như y tế hoặc pháp lý không được đặt làm mục tiêu ở giai đoạn này. Một hệ thống truy hồi không bảo đảm kết quả tuyệt đối đúng, nên ở những lĩnh vực đó cần có người kiểm tra lại.</li>
+</ul>
+<hr />
+<h2 id="s42">Kết luận: điều đề tài xin được tiếp tục</h2>
+<p>Đề tài không cam kết sẽ tăng độ chính xác. Đề tài xin tiếp tục để trả lời một câu hỏi rõ ràng: <strong>ý tưởng biến đổi đặc trưng theo câu hỏi của QuARI có còn giá trị khi chuyển sang truy hồi multi-vector hay không, và vì sao.</strong></p>
+<p>Lý do đáng làm:</p>
+<ol>
+<li><strong>Có khoảng trống rõ ràng:</strong> QuARI đã được nghiên cứu cho single-vector, còn multi-vector là một bối cảnh khác về bản chất.</li>
+<li><strong>Có cơ sở toán học:</strong> biến đổi kèm chuẩn hoá thực sự khác với sửa câu hỏi (Mệnh đề 2), và có thể phân tích rõ mất mát, độ ổn định, chi phí.</li>
+<li><strong>Có thể kiểm chứng và có điểm dừng:</strong> thí nghiệm đi từ rẻ đến đắt, có đối chứng cho từng thành phần, tiêu chí đặt trước.</li>
+<li><strong>Kết quả nào cũng có giá trị:</strong> kết quả dương tính cho một cách cải thiện chi phí thấp; kết quả âm tính có đối chứng cho biết cơ chế nào không chuyển được từ single-vector sang multi-vector.</li>
+</ol>
+<hr />
+<h2 id="s43">Tài liệu tham khảo</h2>
+<ol>
+<li>Xing, Stylianou, Pless, Jacobs. <em>QuARI: Query Adaptive Retrieval Improvement.</em> NeurIPS 2025. <a href="https://arxiv.org/abs/2505.21647">arXiv:2505.21647</a></li>
+<li>Khattab, Zaharia. <em>ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT.</em> SIGIR 2020. <a href="https://arxiv.org/abs/2004.12832">arXiv:2004.12832</a></li>
+<li>Faysse và cộng sự. <em>ColPali: Efficient Document Retrieval with Vision Language Models.</em> 2024. <a href="https://arxiv.org/abs/2407.01449">arXiv:2407.01449</a></li>
+<li>Abdallah và cộng sự. <em>Argus-Retriever: Vision-LLM Late-Interaction Retrieval with Region-Aware Query-Conditioned MoE for Visual Document Retrieval.</em> Preprint 2026. <a href="https://arxiv.org/abs/2606.04300">arXiv:2606.04300</a></li>
+<li>Santhanam và cộng sự. <em>PLAID: An Efficient Engine for Late Interaction Retrieval.</em> CIKM 2022. <a href="https://arxiv.org/abs/2205.09707">arXiv:2205.09707</a></li>
+<li>Dhulipala và cộng sự. <em>MUVERA: Multi-Vector Retrieval via Fixed Dimensional Encodings.</em> NeurIPS 2024. <a href="https://arxiv.org/abs/2405.19504">arXiv:2405.19504</a></li>
+<li>Loison và cộng sự. <em>ViDoRe V3: A Comprehensive Evaluation of Retrieval Augmented Generation in Complex Real-World Scenarios.</em> 2026. <a href="https://arxiv.org/abs/2601.08620">arXiv:2601.08620</a></li>
+<li>Thakur và cộng sự. <em>BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models.</em> NeurIPS Datasets and Benchmarks 2021. <a href="https://arxiv.org/abs/2104.08663">arXiv:2104.08663</a></li>
+<li>Model card <a href="https://huggingface.co/vidore/colqwen2.5-v0.2"><code>vidore/colqwen2.5-v0.2</code></a>; dataset card <a href="https://huggingface.co/datasets/vidore/colpali_train_set"><code>vidore/colpali_train_set</code></a>, <a href="https://huggingface.co/datasets/llamaindex/vdr-multilingual-train"><code>llamaindex/vdr-multilingual-train</code></a>.</li>
+</ol>
+</article></main></div>
+<button id="top" type="button">Lên đầu trang</button><script>
+const links=[...document.querySelectorAll('nav a[href^="#"]')];
+const heads=links.map(a=>document.getElementById(a.getAttribute('href').slice(1)));
+function spy(){let cur=0;const y=window.scrollY+90;heads.forEach((h,i)=>{if(h&&h.offsetTop<=y)cur=i});
+links.forEach((a,i)=>a.classList.toggle('on',i===cur));
+const on=links[cur];if(on){const n=document.querySelector('nav'),r=on.getBoundingClientRect(),nr=n.getBoundingClientRect();
+if(r.top<nr.top+40||r.bottom>nr.bottom-40)n.scrollTop+=r.top-nr.top-120}
+document.getElementById('top').style.display=window.scrollY>600?'block':'none'}
+addEventListener('scroll',spy,{passive:true});spy();
+document.getElementById('theme').onclick=()=>{const r=document.documentElement;
+const dark=(r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark';
+r.dataset.theme=dark?'light':'dark';try{localStorage.setItem('theme',r.dataset.theme)}catch(e){}};
+try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+document.getElementById('top').onclick=()=>scrollTo({top:0});
+</script></body></html>

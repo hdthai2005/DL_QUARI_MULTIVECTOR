@@ -1,0 +1,360 @@
+% !TEX program = xelatex
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.75cm]{geometry}
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+\setmainfont{lmroman12-regular.otf}[
+  BoldFont=lmroman12-bold.otf,
+  ItalicFont=lmroman12-italic.otf,
+  BoldItalicFont=lmroman10-bolditalic.otf
+]
+\setmonofont[Scale=MatchLowercase]{lmmono10-regular.otf}
+\usepackage{amsmath}
+\usepackage{booktabs,tabularx}
+\usepackage{caption,graphicx}
+\usepackage{setspace,titlesec}
+% Support compiling main.tex inside report/ or report/main.tex from its parent.
+\makeatletter
+\def\input@path{{./}{report/}}
+\makeatother
+\graphicspath{{./}{report/}}
+\usepackage[unicode,hidelinks]{hyperref}
+
+\setstretch{1.0}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+\setlength{\emergencystretch}{2em}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+\numberwithin{equation}{section}
+\titleformat{\section}{\normalfont\LARGE\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{18pt}{12pt}
+\titlespacing*{\subsection}{0pt}{13pt}{6pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{4pt}
+\captionsetup{font=small,labelfont=bf,labelsep=space}
+\captionsetup[table]{position=top,skip=10pt}
+\renewcommand{\contentsname}{Table of Contents}
+\hypersetup{
+  bookmarksdepth=3,
+  pdftitle={Hanoi Rent Insight: Estimating Monthly Asking Rents for Apartments and Rooms},
+  pdfauthor={Hanoi Rent Insight project team — Group 6},
+  pdfsubject={Data science course project report}
+}
+\pagestyle{plain}
+\raggedbottom
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\source}[1]{\par\noindent{\footnotesize #1\par}}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{0.20cm}
+{\large\bfseries HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY\par}
+\vspace{0.65cm}
+\includegraphics[height=3.25cm]{images/hust-logo.png}\par
+\vspace{0.75cm}
+{\large Data Science Course Project Report\par}
+\vspace{0.55cm}
+\rule{0.76\textwidth}{0.45pt}\par
+\vspace{0.55cm}
+{\bfseries\fontsize{28pt}{34pt}\selectfont Hanoi Rent Insight\par}
+\vspace{0.28cm}
+{\fontsize{17pt}{22pt}\selectfont Estimating Monthly Asking Rents\\for Apartments and Rooms\par}
+\vspace{0.55cm}
+\rule{0.76\textwidth}{0.45pt}\par
+\vfill
+{\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}lll@{}}
+\textbf{Course} & \multicolumn{2}{l@{}}{Introduction to Data Science} \\
+\textbf{Class ID} & \multicolumn{2}{l@{}}{171134} \\
+\textbf{Instructor} & \multicolumn{2}{l@{}}{Assoc. Prof. Than Quang Khoat} \\
+\textbf{Group} & \multicolumn{2}{l@{}}{6} \\[6pt]
+\textbf{Authors and student IDs} & Đoàn Trọng Hoà & 20235935 \\
+ & Hoàng Danh Thái & 20235997 \\
+ & Nguyễn Hữu Tuấn Tú & 20236005 \\
+ & Hồ Việt Quang & 20235991 \\
+ & Phạm Hiền Mai & 20235970 \\
+ & Lazar Max & 20260028S \\
+\end{tabular}\par}
+\vspace{0.80cm}
+{\large December 2026\par}
+\vspace*{0.30cm}
+\end{titlepage}
+
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\section*{Abstract}
+\phantomsection
+\addcontentsline{toc}{section}{Abstract}
+We built Hanoi Rent Insight to estimate monthly asking rents for apartments and rooms from listing details. Checks on records from three Hanoi rental platforms left 13,354 price observations in the dataset. Each records one listing's asking rent on one date. To compare median-based estimates with linear and nonlinear models, we used prices from the same month for training and scoring in each split. The evaluation scored 9,880 observations across 35 held-out subsets, or folds, in nine months. Repeat observations and likely duplicate ads stayed together in each split. The median by district and property type had a mean absolute error (MAE) of 2.608 million VND per month. Histogram Gradient Boosting (HGB), which adds decision trees in sequence, had the lowest MAE among the tested configurations at 1.586 million VND per month with nine inputs. It beat the district-and-type median in eight of nine months. Ward or commune gave the largest gain among the inputs tested individually. The local app uses a saved model and summarizes recorded prices.
+
+\clearpage
+\begingroup
+\normalsize
+\setstretch{1.0}
+\setlength{\parskip}{0pt}
+\tableofcontents
+\endgroup
+\clearpage
+\pagenumbering{arabic}
+
+\section{Introduction and Research Questions}
+\subsection{Problem and intended users}
+Renters comparing homes in Hanoi need a reference that reflects differences in unit type, size and location. People preparing an apartment or room advertisement also need a way to judge whether an asking price is in line with comparable listings. A citywide figure combines apartments and rooms, and each district contains a different mix of units. Hanoi Rent Insight gives renters and people posting listings a way to compare asking prices at the level of both an individual listing and the collected market sample.
+
+The Rent estimator takes details for one apartment or room and returns an estimated advertised monthly rent. A renter comparing listings can enter each unit's type, district and usable area, then include layout and furnishing when those details are available. The Market overview summarizes ads of the selected property type that were posted in the selected month. It shows their median rent across Hanoi and the middle half of rents in districts with enough records. Someone preparing an advertisement can use both views to put an intended asking price in context.
+
+\subsection{Target, evidence and scope}
+We estimate the advertised monthly rent in VND for one apartment or room in Hanoi. The amount paid can differ after negotiation or when service fees are charged separately. We collected dated asking prices from Nhà Tốt, Phongtro123 and Alonhadat and set the posting-date filter to cover 1 November 2025 through 30 November 2026.
+
+An observation is one price recorded for one listing on a given day. Repeat observations and ads that likely describe the same unit belong to the same group. Applying the date and price checks and the rules in Section~3.2 left 13,354 eligible observations in 8,632 groups. Exploratory data analysis (EDA) uses all 13,354 observations.
+
+For model evaluation, we choose one observation to represent each group in months with enough data for both property types. The month comes from when we recorded the price. The model learns from the training portion, and we score its predictions on the validation portion we hold out. Each subset held out in turn is a fold. Section~\ref{sec:same-month-evaluation} explains the procedure.
+
+\clearpage
+\subsection{Research questions}
+\begin{description}
+\item[RQ1.] How do advertised monthly rents vary by property type, district and floor area? We compare price distributions and medians in the collected sample and examine where fields or observations are sparse (Chapter~4).
+\item[RQ2.] How much does a median by district and property type improve on the citywide median? The three reference estimates are the citywide median, the median by property type, and the median by district and type. We score them on the same held-out observations using mean absolute error (MAE) in millions of VND per month (Chapter~6).
+\item[RQ3.] How do linear models compare with models that can learn more flexible relationships? Which additional listing details improve Histogram Gradient Boosting (HGB)? The regression models use the same inputs for comparison. In the HGB input tests, we remove one input or add one or more inputs, keeping the model settings and training and validation records fixed (Chapter~6).
+\end{description}
+
+\subsection{Contributions and report structure}
+We collected and stored asking prices with their source and observation date, then compared reference estimates and regression models on the same held-out observations. The local app we built estimates asking rent for an individual listing and shows how recorded prices vary across the collected market sample.
+
+Chapter~2 reviews the empirical and methodological background. Chapters~3 and~4 document collection, preparation and the observed distributions. Chapter~5 defines the inputs, models and evaluation protocols. Chapter~6 reports baseline and model comparisons, feature trials, monthly error variation and a retrospective November holdout. Chapter~7 answers the research questions and discusses future evaluation. Chapter~8 shows how the app uses its saved model and market summaries.
+
+\clearpage
+\input{sections/background.tex}
+
+\clearpage
+\input{sections/data.tex}
+
+\input{sections/eda.tex}
+
+\clearpage
+% Split the readable, full-size contents at the modeling chapters.
+\addtocontents{toc}{\protect\clearpage}
+\input{sections/modeling.tex}
+
+\section{Results and Discussion}
+\subsection{Baselines and model-family comparison}
+\subsubsection{Statistical baselines}
+Separating apartments and rooms reduces MAE by 1.233 million VND per month relative to the citywide median. Adding district reduces it by a further 0.252 million (Table~\ref{tab:baseline}). We use the district-and-type median, at 2.608 million, as the statistical baseline for judging the nine-input HGB.
+
+\begin{table}[!htbp]
+\centering
+\caption{Median baselines on the common monthly folds}
+\label{tab:baseline}
+\begin{tabularx}{0.92\linewidth}{@{}L r@{}}
+\toprule
+Training-fold median & MAE (million VND/month) \\
+\midrule
+Citywide & 4.093 \\
+Property type & 2.860 \\
+District and property type & \textbf{2.608} \\
+\bottomrule
+\end{tabularx}
+\source{See Appendix~\ref{app:provenance} for the baseline scores.}
+\end{table}
+
+\subsubsection{Linear and nonlinear models}
+We trained each regression model on apartments and rooms together. The comparison uses the same six listing inputs and monthly splits for all models (Table~\ref{tab:models}).
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\captionof{table}{Regression models trained on apartments and rooms together using six inputs}
+\label{tab:models}
+\begin{tabularx}{\linewidth}{@{}l L r@{}}
+\toprule
+Model & Role in the comparison & MAE (million VND/month) \\
+\midrule
+OLS & Additive linear reference & 2.083 \\
+Ridge & Linear regression with an L2 penalty & 1.945 \\
+Polynomial Ridge & Area squared and area-by-type interaction & 1.848 \\
+Random Forest & Averages randomized trees & 1.683 \\
+HGB & Adds trees in sequence & \textbf{1.628} \\
+\bottomrule
+\end{tabularx}
+\source{Each held-out observation has equal weight in the overall MAE. See Appendix~\ref{app:provenance} for the individual predictions.}
+\end{minipage}
+\end{center}
+
+With the same preprocessing as OLS, Ridge lowered MAE by 0.138 million VND per month. One held-out observation accounted for about 92\% of the reduction in summed absolute errors. With that observation set aside, the saved predictions gave a gap of about 0.010 million VND per month on the other 9,879 observations. The main scores use all observations.
+
+For Polynomial Ridge, adding squared area alone raised MAE from 1.945 to 2.018. Adding squared area and an area-by-type interaction lowered it to 1.848. The supplementary runs record overall MAEs of 2.022 million VND per month for Bagged OLS and 1.727 million for a single tree. We have yet to verify that they used the same held-out observation IDs and folds as the main comparison (Appendix~\ref{app:supplementary-scores}).
+
+\subsubsection{Tree ensembles and the choice of HGB}
+We chose the six-input HGB for the feature experiments because it had the lowest overall MAE among the six-input models we tested. At the evaluated settings and constraints, its MAE was 1.628 million VND per month, 0.055 million below Random Forest's 1.683 million.
+
+\subsection{Feature experiments and errors by property type}
+\label{sec:feature-results}
+We varied the inputs of the six-input HGB from Section~\ref{sec:shared-inputs}, keeping its settings and the monthly splits fixed. Removing the price observation date left the rounded MAE at 1.628 million VND per month. Adding the project identifier alone lowered MAE to 1.627 million, and adding only ward or commune lowered it to 1.609 million. The nine-input model adds ward or commune, project identifier and bathroom count to the six original attributes and had the lowest MAE, 1.586 million (Table~\ref{tab:features}).
+
+\begin{table}[!htbp]
+\centering
+\caption{HGB input comparisons using both apartments and rooms for training}
+\label{tab:features}
+\begin{tabularx}{0.94\linewidth}{@{}L r@{}}
+\toprule
+Input configuration & MAE (million VND/month) \\
+\midrule
+Five inputs (remove valuation date) & 1.628 \\
+Six shared listing inputs & 1.628 \\
+Six inputs plus project identifier & 1.627 \\
+Six inputs plus ward or commune & 1.609 \\
+Nine inputs (six plus ward, project and bathrooms) & \textbf{1.586} \\
+\bottomrule
+\end{tabularx}
+\source{See Appendix~\ref{app:provenance} for the feature experiment scores.}
+\end{table}
+
+Adding ward or commune to the six-input HGB lowered MAE by 1.19\%, mainly by reducing apartment errors. With ward or commune already included, adding both project identifier and bathroom count lowered MAE by another 0.023 million VND per month.
+
+On held-out representatives, the nine-input HGB had MAEs of 2.094 million VND per month for apartments ($n=5{,}873$) and 0.841 million for rooms ($n=4{,}007$). For context, the EDA median asking rents were 10.0 million across 8,102 apartment observations and 3.8 million across 5,252 room observations (Figure~\ref{fig:rent-distributions}).
+
+\begin{samepage}
+To compare errors across the two rent levels, we report weighted absolute percentage error (WAPE), the sum of absolute errors as a percentage of the sum of observed rents. On the same 9,880 held-out observations, WAPE was 19.21\% for apartments and 21.50\% for rooms. The apartment-minus-room difference was $-2.29$ percentage points, with a 95\% confidence interval from $-3.37$ to $-1.23$ and a one-sided $p<0.001$ from bootstrap resampling by property group.
+\par\end{samepage}
+
+\subsection{Monthly comparison and limitations}
+Nine-input HGB beat the district-and-type median in eight of nine months (Figure~\ref{fig:monthly-mae}). In February, the median scored 1.634 million VND per month on 39 held-out observations and HGB scored 2.360 million. The baseline used the citywide type median for all 39 because their district-and-type groups were too small in training. HGB won in October and November, which account for 9,192 of the 9,880 scores.
+
+Each February fold had 26 training observations. With 20 observations required per leaf, the first split needed at least 40. All 200 trees stayed unsplit in each February fold, so HGB returned one constant prediction per fold. In the other 32 folds, the training sets had at least 43 observations and all 200 trees split.
+
+After seeing the February result, we refitted nine-input HGB on the same folds. Lowering the minimum leaf size from 20 to 10 and then 5 brought MAE down from 2.360 to 1.743 and 1.414 million VND per month. At both smaller settings, all 200 trees split in each February fold (Appendix~\ref{app:february-leaf-check}). Selecting a new default would require separate validation.
+
+\begin{center}
+\begin{minipage}{0.96\linewidth}
+\centering
+\includegraphics[width=0.87\linewidth]{figures/monthly-mae-comparison.pdf}
+\captionof{figure}{Monthly MAE for nine-input HGB and the district-and-type median. The count shows how many held-out observations both models were scored on in each month.}
+\label{fig:monthly-mae}
+\source{See Appendix~\ref{app:provenance} for the monthly benchmark scores.}
+\end{minipage}
+\end{center}
+
+\clearpage
+\subsection{November holdout results}
+\label{sec:november-holdout-results}
+Both training windows were scored on the same 8,579 November observations, with training and test property groups kept separate (Section~\ref{sec:chronological-evaluation}). Table~\ref{tab:november-holdout-mae} shows similar MAE for the six- and nine-input HGB within each window.
+
+\begin{center}
+\begin{minipage}{0.94\linewidth}
+\centering
+\captionof{table}{November holdout MAE (million VND/month) with disjoint property groups}
+\label{tab:november-holdout-mae}
+\begin{tabularx}{\linewidth}{@{}L r r r@{}}
+\toprule
+Training window & Training observations & Six inputs & Nine inputs \\
+\midrule
+Through 31 October 2026 & 3,452 & 1.653 & 1.657 \\
+October 2026 only & 2,763 & 1.667 & 1.664 \\
+\bottomrule
+\end{tabularx}
+\source{Common test sample of 8,579 observations. See Appendix~\ref{app:cutoff-robustness} for the cutoff checks.}
+\end{minipage}
+\end{center}
+
+The distributions in Figure~\ref{fig:november-holdout-distributions} complement the overall rent distributions in Figure~\ref{fig:rent-distributions}. With training through October, the predicted November medians were 9.57 million VND per month for apartments and 3.73 million for rooms, close to the observed medians of 10.00 and 3.80 million. At the 95th percentile, the predicted rents were 17.71 and 5.65 million, below the observed 20.00 and 6.00 million. The model captured the centre of each distribution more closely than its upper tail.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/november-holdout-distributions.pdf}
+\captionof{figure}{Rent distributions for apartments and rooms. The curves show observed rents in the training sample through 31 October after excluding property groups present in November, observed November rents, and nine-input HGB predictions for those same November observations.}
+\label{fig:november-holdout-distributions}
+\end{minipage}
+\end{center}
+
+\clearpage
+\section{Conclusion}
+\subsection{Answers to the research questions}
+For \textbf{RQ1}, asking-rent distributions differed by property type, district and area band across the 13,354 eligible observations (Chapter~4). The median was 10.0 million VND per month for apartments and 3.8 million for rooms. The sample covers ads from three platforms, with most observations from October and November 2026.
+
+For \textbf{RQ2}, the citywide median has MAE 4.093 million VND/month on the common monthly folds. Separating by property type reduces it to 2.860 million, and adding district reduces it to 2.608 million (Chapter~6). This supports a more segmented reference for these held-out observations.
+
+For \textbf{RQ3}, the six-input comparison gave MAEs of 2.083 million VND per month for OLS, 1.945 million for Ridge and 1.628 million for HGB. The nine-input HGB had the lowest listing-weighted MAE among the configurations we tested, at 1.586 million, or 39.2\% below the district-and-type median. Of the inputs added individually, ward or commune gave the largest gain.
+
+\subsection{Limits and future evaluation}
+The evaluation selected one observation per group per month from the 13,354 eligible observations and scored 9,880 held-out observations across 35 folds in nine months. October and November 2026 contribute 93.0\% of the scored observations. Additional months and broader source coverage would test how the estimates transfer to samples with more even coverage. More complete listing details and stronger duplicate checks would help evaluate errors where the available information is sparse.
+
+The same-month scores guided model and input selection. The November holdout tested the selected HGB configurations retrospectively over one monthly transition, with property groups kept separate (Section~\ref{sec:november-holdout-results}). These scores come from models fitted for the cutoff. Chapter~8 describes the fitted model used by the app. A prospective evaluation would fix the model and preprocessing in advance, then score rents collected over several future months \cite{cawley_talbot2010}.
+
+\clearpage
+\section{User Interface}
+We built the browser interface with React. It displays estimates for individual listings and summaries of recorded rents. The FastAPI server runs the saved rent model and supplies the prepared market summaries.
+
+\subsection{Rent estimator}
+Users select an apartment or room, choose a district and enter usable floor area in square metres. Bedrooms and furnishing are optional. The estimate date defaults to the current date in Hanoi and can be changed. The expanded form accepts ward or commune, housing development and bathroom count.
+
+When a user submits the form, the server checks the inputs and returns an estimated asking rent. The screen displays the result in millions of VND per month with the submitted details, the estimate date and any warnings from the server. Editing the inputs flags that the displayed price belongs to the previous submission. The form before submission appears in Figure~\ref{fig:ui-demo}(a), and Figure~\ref{fig:ui-prediction-examples} shows estimates for an apartment and a room in Hai Bà Trưng.
+
+\subsection{Market overview}
+Users choose a property type and can select a posting month from the dropdown or month chart. The table shows each district with at least ten observations for that type and month. In Figure~\ref{fig:ui-demo}(b), apartments posted in November 2025 have a citywide median of 7.35 million VND/month across 151 observations. For the 10 observations in Hoàng Mai, the median is 10.00 million and the middle 50\% runs from 5.50 to 13.75 million VND/month.
+
+\subsection{Data and model used by the app}
+The Market overview reads the statistics shipped with the app from \path{market.json}. Its bars summarize ads by posting month across 13 months, even if we recorded a price later. The benchmark uses the month in which we observed each price.
+
+The file \path{artifacts/registry.json} identifies the nine-input HGB used by the app. At startup the app loads that fitted model and its saved preprocessing and reuses both for each request. For evaluation, we trained a separate model for each split (Section~\ref{sec:same-month-evaluation}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/ui-estimator-2026-11-30.png}\par\smallskip
+\textbf{(a) Rent estimator, before submission}\par\medskip
+\includegraphics[width=0.94\linewidth]{figures/ui-market-2026-11-30.png}\par\smallskip
+\textbf{(b) Market overview, November 2025}\par
+\caption{Hanoi Rent Insight interfaces captured on 30 November 2026. Panel (a) shows the estimator before a request, and panel (b) shows the apartment market view for the November 2025 posting cohort.}
+\label{fig:ui-demo}
+\source{Local application. Serving files are listed in Appendix~\ref{app:provenance}.}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.95\linewidth,trim=216bp 14bp 197bp 59bp,clip]{figures/ui-prediction-apartment.jpg}\par\smallskip
+{\small\textbf{(a) Apartment.} A furnished 50\,m² apartment in Lê Đại Hành, estimated at 9.38 million VND per month.\par}
+\medskip
+\includegraphics[width=0.95\linewidth,trim=47bp 0bp 84bp 24bp,clip]{figures/ui-prediction-room.jpg}\par\smallskip
+{\small\textbf{(b) Room.} A furnished 20\,m² room in Bạch Mai, estimated at 3.58 million VND per month.\par}
+\caption{Rent estimator results for an apartment and a room in Hai Bà Trưng. Both examples use 5 December 2026 as the estimate date (Hanoi time).}
+\label{fig:ui-prediction-examples}
+\end{figure}
+
+\input{references.tex}
+
+\clearpage
+\appendix
+\section{Data Sources and Experiment Records}
+\label{app:provenance}
+\begingroup
+\small\raggedright\setstretch{1.0}
+\setlength{\parskip}{4pt}
+\subsection{Data and evaluation files}
+\textbf{Collection code.} Within \path{src/hanoi_rentals/ingestion/}, \path{crawler.py} and \path{http.py} implement live HTTP retrieval. \path{sources.py}, \path{pagination.py} and \path{phongtro123.py} implement source-specific parsing and page checks. \path{observations.py} records and replays observations, and \path{historical.py} verifies archived captures. The recovered \path{requirements.lock} records the client and parser versions.
+
+\textbf{Observation evidence.} Live receipts record request identity, retrieval time, price-observation date and SHA-256. Observation IDs depend on the source, listing, raw response and receipt, and persist on replay. Archive retrieval uses Python's \texttt{urllib} and checks payloads against the index. Local replay checks the manifest checksum. We verified all 465 distinct raw references used by eligible observations. The three samples in Figure~\ref{fig:raw-response-samples} match the archived payloads by SHA-256.
+
+\textbf{Recovered data.} In \path{.work/hanoi-rent-insight-45b83f36021b9ce9-recovery/}, \path{recovery_summary.json} and \path{reports/temporal/evaluation.json} give counts and exclusions. Evidence-origin counts use \path{original_training_observations.jsonl.gz}, and \path{raw_evidence_audit.csv} records checksum verification. Eligibility and preprocessing are in \path{src/hanoi_rentals/analysis/audit.py} and the archived \path{src/hanoi_rentals/modeling/training.py}.
+
+\textbf{Folds and median baselines.} Under \path{.work/temporal-same-period-extended/}, see \path{validation_assignments.csv}, \path{fold_counts.csv}, \path{period_coverage.csv} and \path{aggregate_comparison.csv}. In \path{comparison.csv}, \texttt{both\_types} marks periods with enough data for both apartments and rooms. We use the monthly rows with that marker. \path{compare_all_periods.py} under \path{temporal-same-period-full/} creates the folds.
+
+\textbf{Regressors and feature experiments.} See \path{.work/temporal-ols-comparison/} for OLS settings and predictions, and \path{03-previous-rf-ridge/} in the extended benchmark for matching Ridge predictions. The polynomial specification and scores are in \path{run_poly.py} and \path{comparison_to_ridge.csv} under \path{.work/temporal-polynomial-regression/}. We use monthly rows from \path{family_and_split.csv} and \path{features.csv} under \path{.work/temporal-experiment-sequence/analysis/}. The base configuration is in \path{src/hanoi_rentals/modeling/temporal.py} and \path{training.py}. Random Forest and Ridge changes are in \path{.work/temporal-same-period/compare_same_period.py} and \path{.work/temporal-window-bench/compare_windows.py}. See \path{README.md} and \path{artifacts/registry.json} for serving.
+
+\textbf{EDA inputs.} Figures use 13,354 eligible observations from \path{training_model_inputs.csv.gz}. We join source labels and values from before we recovered missing attributes using the observation IDs in \path{reconstructed_training_population.csv.gz}. The earlier \path{reports/eda_report.md} covers a separate 10,554-listing snapshot.
+
+% Keep the final appendix sentence on the same page.
+\enlargethispage{2\baselineskip}
+\subsection{Supplementary aggregate results}
+\label{app:supplementary-scores}
+\path{ke-hoach-trinh-bay-benchmark-gia-thue.md} records same-month MAEs of 1.727 million VND per month for the single regression tree and 2.022 million for Bagged OLS. Bagged OLS averages predictions from 50 bootstrap fits on the log-rent scale. The records give overall scores. We have yet to verify the observation IDs and fold assignments against the main comparison.
+\par\endgroup
+\input{sections/followup.tex}
+\end{document}

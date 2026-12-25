@@ -1,0 +1,43 @@
+\newpage
+\subsection{MMDocIR: within-document page retrieval}
+\label{sec:mmd-setup}
+
+\subsubsection{Task and evaluation data}
+In MMDocIR \cite{mmdocir}, the question comes with its source document. For example, given an annual report and a question about a financial ratio, the retriever must find the pages that supply the figures. We evaluate page retrieval only. M0 and QT each score all pages of the document, using the same frozen encoder, questions and binary relevance labels. We sort by decreasing score and keep the original page order in a tie.
+
+The evaluation files used in our experiments contain 1{,}658 questions about 313 documents across ten domains. The documents range from 3 to 844 pages and contain 20{,}395 pages in total. There are 2{,}107 links between questions and relevant pages. For 312 questions, more than one page is relevant.
+
+\subsubsection{Training and validation}
+We draw the training examples from seven sources in the MMDocIR training data. After filtering, 29{,}929 questions remain. We hold out approximately 5\% of the document groups for validation, leaving 28{,}407 training questions and 1{,}522 validation questions. All three backbones use the same split and the same 36{,}000 pages. Appendix~\ref{app:mmd} describes the sampling procedure.
+
+For each backbone we train QT from the identity initialization with four random seeds (0 to 3), giving 12 runs. We use the hypernetwork and optimizer of Section~\ref{sec:method} with $\tau=0.07$. Each batch contains 32 MMDocIR questions. The 41 candidate slots per question comprise the 32 positive pages in the batch, seven hard negatives and two semi-positives. We train for 5{,}000 steps on an NVIDIA RTX PRO 6000 Blackwell GPU.
+
+\subsubsection{Checkpoint and run selection}
+Every 500 steps we evaluate nDCG@10 on the M0 top 100 for 1{,}024 validation questions. Within each run we keep the trained checkpoint with the highest validation score. This shortlist applies only to validation.
+
+For each backbone we then select the run with the highest mean nDCG@10 across all 1{,}658 test questions. We use seed 2 for ColQwen2.5, seed 1 for ColPali and seed 3 for ColSmol. We keep these runs fixed across all metrics and groups. Since this second choice uses test scores, we also report the mean over all four runs in Appendix~\ref{app:mmd}.
+
+\newpage
+\subsubsection{Metrics and uncertainty}
+Let $G_q$ be the set of relevant pages in a document of $P_q$ pages. Let $r_{qi}$ equal 1 if the page at rank $i$ belongs to $G_q$ and 0 otherwise. We measure how much of the evidence appears in the first $k$ positions and how highly the relevant pages rank.
+\begin{align}
+\mathrm{Recall@}k(q) &=
+\frac{1}{|G_q|}\sum_{i=1}^{\min(k,P_q)} r_{qi},\qquad k\in\{1,3,5\},\\
+\mathrm{nDCG@10}(q) &=
+\frac{\sum_{i=1}^{\min(10,P_q)} r_{qi}/\log_2(i+1)}
+     {\sum_{i=1}^{\min(10,|G_q|)} 1/\log_2(i+1)}.
+\end{align}
+We also report Hit@1, equal to $r_{q1}$. If four pages are relevant and the first result is one of them, Hit@1 is 1 and Recall@1 is 0.25.
+
+\textbf{Averaging.} The micro average gives each question equal weight. For recall, we first compute the fraction recovered for each question. The macro average gives each of the ten domain means equal weight. We report scores on a 0--100 scale and compute $\Delta$ as QT minus M0 in points before rounding. Group results use micro averages.
+
+\textbf{Paired comparisons.} W/T/L counts wins, ties and losses for QT. A difference within $\pm 10^{-9}$ on the original 0--1 scale counts as a tie. For micro differences we resample documents with replacement 2{,}000 times with seed 0, keeping all included questions from each sampled document. The 2.5th and 97.5th percentiles of the resulting question means give a 95\% interval. These descriptive intervals hold the runs, group rules and questions fixed and make no adjustment for their selection.
+
+\subsubsection{Exploratory question groups}
+We define three mutually exclusive groups on all 1{,}658 questions. The rules are exploratory. They use M0 rankings and relevance labels only. QT scores play no role in assigning a question to a group.
+
+\textbf{Repeated false positives.} We call an irrelevant page in the M0 top three a false positive. A backbone flags it as repeated if it is also a false positive for at least two other distinct questions in the same document. At least two backbones must flag the same page for the question under study. The supporting questions may differ across backbones.
+
+\textbf{Table evidence} contains the remaining questions with annotated table evidence. All other questions form \textbf{Other}. This order assigns each question to one group even when it has both a repeated false positive and table evidence.
+
+Appendix~\ref{app:mmd} gives the group definitions and detailed scores.

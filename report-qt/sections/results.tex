@@ -1,0 +1,121 @@
+\clearpage
+\section{Results and Analysis}
+\label{sec:results}
+
+\subsection{ViDoRe v3 results}
+\begingroup
+\setlength{\intextsep}{5pt}
+\captionsetup{skip=6pt}
+We use the validation-selected checkpoints on the project set (Section~\ref{sec:groups-setup}).
+
+\begin{table}[H]
+\centering
+\caption{ViDoRe v3. nDCG@10 scores and paired differences from M0.}
+\label{tab:main}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.04}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrcr@{}}
+\toprule
+Backbone & Method & M0 & Score & $\Delta$ & 95\% CI & W/L \\
+\midrule
+ColQwen2.5 & QMVU & 53.66 & 54.11 & $+0.45$ & $[+0.29, +0.61]$ & 2956/2604 \\
+ & QT & 53.66 & 54.50 & $+0.85$ & $[+0.74, +0.95]$ & 2688/2043 \\
+\addlinespace[3pt]
+ColPali & QMVU & 42.34 & 42.69 & $+0.35$ & $[+0.21, +0.51]$ & 2443/2302 \\
+ & QT & 42.34 & 43.00 & $+0.66$ & $[+0.55, +0.77]$ & 2319/1923 \\
+\addlinespace[3pt]
+ColSmol & QMVU & 26.40 & 27.05 & $+0.65$ & $[+0.50, +0.81]$ & 2227/1978 \\
+ & QT & 26.40 & 27.68 & $+1.28$ & $[+1.14, +1.42]$ & 2421/1703 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{ViDoRe v3. Hit@1 scores and paired differences from M0.}
+\label{tab:hit}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.04}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrcr@{}}
+\toprule
+Backbone & Method & M0 & Score & $\Delta$ & 95\% CI & W/L \\
+\midrule
+ColQwen2.5 & QMVU & 52.30 & 53.16 & $+0.86$ & $[+0.43, +1.29]$ & 317/209 \\
+ & QT & 52.30 & 53.90 & $+1.61$ & $[+1.31, +1.90]$ & 263/62 \\
+\addlinespace[3pt]
+ColPali & QMVU & 40.66 & 41.73 & $+1.06$ & $[+0.70, +1.45]$ & 298/165 \\
+ & QT & 40.66 & 42.16 & $+1.50$ & $[+1.19, +1.81]$ & 255/68 \\
+\addlinespace[3pt]
+ColSmol & QMVU & 23.13 & 23.89 & $+0.76$ & $[+0.40, +1.11]$ & 268/173 \\
+ & QT & 23.13 & 25.28 & $+2.14$ & $[+1.81, +2.50]$ & 328/60 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Both methods improve on MaxSim across all three backbones (Tables~\ref{tab:main} and~\ref{tab:hit}). ColSmol gains the most from QT on both metrics, although its absolute scores remain the lowest.
+
+\textbf{Content groups.} QT gains more in both overlapping groups than in Other (Table~\ref{tab:groups-qmvu}). Tables~\ref{tab:groups}--\ref{tab:corpus} give intervals and further breakdowns.
+
+\begin{table}[H]
+\centering
+\caption{Differences from M0 in the order ColQwen2.5 / ColPali / ColSmol.}
+\label{tab:groups-qmvu}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l r c c@{}}
+\toprule
+Group & Queries & QMVU $\Delta$ & QT $\Delta$ \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{nDCG@10}} \\
+Numeric and tabular & 4{,}327 & $+1.05$ / $+0.94$ / $+1.16$ & $+1.30$ / $+1.00$ / $+1.74$ \\
+Non-textual & 2{,}775 & $+0.90$ / $+1.15$ / $+1.49$ & $+1.01$ / $+1.21$ / $+2.09$ \\
+Other & 6{,}630 & $-0.02$ / $-0.12$ / $+0.19$ & $+0.57$ / $+0.40$ / $+0.84$ \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Hit@1}} \\
+Numeric and tabular & 4{,}327 & $+1.29$ / $+1.80$ / $+1.36$ & $+2.08$ / $+2.06$ / $+2.61$ \\
+Non-textual & 2{,}775 & $+1.48$ / $+1.95$ / $+1.87$ & $+1.66$ / $+2.05$ / $+2.59$ \\
+Other & 6{,}630 & $+0.39$ / $+0.57$ / $+0.14$ & $+1.24$ / $+1.16$ / $+1.73$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+\endgroup
+
+\newpage
+\subsection{Supplementary analysis of the query update}
+\label{sec:update-analysis}
+\begingroup
+\setlength{\intextsep}{8pt}
+QMVU scored below QT in these ViDoRe v3 runs. We compare paired scores at the validation-selected checkpoint for each run, holding the training data, seed and temperature ($\tau=0.07$) fixed.
+
+\begin{table}[H]
+\centering
+\caption{ViDoRe v3. QT minus QMVU at the validation-selected checkpoints.}
+\label{tab:paired-best}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.04}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrcr@{}}
+\toprule
+Backbone & Metric & QT $-$ QMVU & 95\% CI & W/T/L \\
+\midrule
+ColQwen2.5 & nDCG@10 & $+0.394$ & $[+0.273, +0.518]$ & 2562/7680/2256 \\
+ & Hit@1 & $+0.744$ & $[+0.378, +1.092]$ & 251/12089/158 \\
+\addlinespace[3pt]
+ColPali & nDCG@10 & $+0.310$ & $[+0.195, +0.425]$ & 2190/8459/1849 \\
+ & Hit@1 & $+0.432$ & $[+0.113, +0.740]$ & 196/12160/142 \\
+\addlinespace[3pt]
+ColSmol & nDCG@10 & $+0.632$ & $[+0.513, +0.752]$ & 2263/8484/1751 \\
+ & Hit@1 & $+1.384$ & $[+1.046, +1.713]$ & 281/12109/108 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Most queries are ties (Table~\ref{tab:paired-best}). With QT, a relevant page ranks first for a net 93 additional queries on ColQwen2.5, 54 on ColPali and 173 on ColSmol. The largest nDCG@10 gap on each backbone occurs in Other (Table~\ref{tab:paired-groups}).
+
+With one seed and queries selected using QT gains, this comparison does not establish a general advantage for fixed tokens. Appendix~\ref{sec:token-shift} examines token movement.
+\endgroup
+
+\input{sections/mmdocir-results.tex}

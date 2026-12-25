@@ -1,0 +1,19 @@
+# Thư mục kết quả notebook tải từ Kaggle (nặng)
+results_nb15/
+results-nb19/
+results-nb19-colqwen/
+resultsnb29/
+so-lieu-nb28/
+du_lieu_nb22/
+colqwen/
+colpali/
+colsmol/
+
+# File nén (kết quả hoặc bản sao)
+*.zip
+
+# Rác
+tmp/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

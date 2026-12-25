@@ -1,0 +1,93 @@
+\clearpage
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Backbones and implementation}
+\label{sec:impl}
+We use three public multi-vector retrievers of different size, all producing 128-dimensional token embeddings and all kept frozen:
+\begin{itemize}
+\item \textbf{ColQwen2.5} (\texttt{vidore/colqwen2.5-v0.2}), a LoRA adapter on a Qwen2.5-VL backbone \cite{qwen25vl,lora}, with at most 768 image tokens per page;
+\item \textbf{ColPali} (\texttt{vidore/colpali-v1.3}), built on PaliGemma \cite{colpali,paligemma};
+\item \textbf{ColSmol} (\texttt{vidore/colSmol-256M}), built on SmolVLM \cite{smolvlm}.
+\end{itemize}
+All three backbones were trained for retrieval on the English ColPali training set. We store page and query embeddings from the official processors and implement the models in PyTorch. The two experiments share the frozen backbones and QT architecture. We train the hypernetworks separately and evaluate each on its own task.
+
+For ViDoRe v3 we use four NVIDIA L4 GPUs, with one training run per GPU. ColQwen2.5 uses bfloat16 embeddings and the other two backbones use float16. Table~\ref{tab:hparams} gives the ViDoRe v3 settings.
+
+\subsection{ViDoRe v3: corpus reranking}
+\label{sec:vidore-setup}
+\subsubsection{Training data}
+We train QMVU and QT on the same English query--page pairs from the ColPali training set \cite{colpali} and the English portion of VDR \cite{vdr}. Each batch draws 16 queries from each source. All backbones use the same split.
+
+We group pages by source document and merge documents that share an identical page image. We remove a group if a page image or normalized query exactly matches a ViDoRe v3 test page or query in any language. This check misses near-duplicates. We discard ambiguous queries that point to different page images and retain one copy of each duplicate.
+
+We interleave the two sources in a fixed hash order, taking at most 15{,}000 queries per source within a budget of 36{,}000 pages. We hold out 5\% of document groups for validation and use up to 1{,}024 of their queries to select checkpoints.
+
+\newpage
+\subsubsection{Evaluation data}
+\label{sec:evalset}
+Our project evaluation set comprises 12{,}498 queries from eight public ViDoRe v3 corpora \cite{vidorev3}. It covers six query languages (English, French, Spanish, German, Italian and Portuguese) and two document languages (Table~\ref{tab:evalset}). We count each language version separately. Translations of the same question share relevance judgments.
+
+\begin{table}[H]
+\centering
+\caption{ViDoRe v3 corpora and document languages.}
+\label{tab:evalset}
+\small
+\renewcommand{\arraystretch}{1.10}
+\begin{tabular*}{0.80\linewidth}{@{\extracolsep{\fill}}ll@{}}
+\toprule
+Corpus & Document language \\
+\midrule
+Computer science & English \\
+Energy & French \\
+Finance (English) & English \\
+Finance (French) & French \\
+Human resources & English \\
+Industrial maintenance & English \\
+Pharmaceuticals & English \\
+Physics & French \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Each query can have several relevant pages, with relevance grades of 1 or 2 and bounding boxes for the evidence. The benchmark also provides query types, formats, generation methods, evidence labels and a Markdown transcription of each page.
+
+\subsubsection{Evaluation scope and content groups}
+\label{sec:groups-setup}
+The rule search and the construction of our project set used QT gains over MaxSim. Ranking by mean nDCG@10 gain across the three backbones, we took the top 5{,}868 queries matching either group and the top 6{,}630 matching neither. This favours QT and limits our conclusions to these queries.
+
+We use the rules to explore the two theoretical motivations. The \textbf{numeric and tabular} group includes queries about numbers or tables, where a detail such as a year may distinguish similar pages (TM1). The \textbf{non-textual} group includes charts and infographics, where recurring visual elements may produce misleading matches (TM2). Either mechanism can operate in either group.
+
+A query qualifies if it meets any of the eight rules for that group (Appendix~\ref{app:rules}). There are 4{,}327 numeric and tabular queries and 2{,}775 non-textual queries, with 1{,}234 in both groups. The other 6{,}630 match neither. Each query counts once in the overall score.
+
+\newpage
+\subsubsection{Candidate retrieval and checkpoint selection}
+For each backbone, M0 retrieves the top 100 pages from the query's corpus using the ViDoRe v3 implementation in MTEB \cite{mteb}. All available methods score the same list for that backbone. The identity initialization reproduces M0.
+
+\textbf{Paired runs.} For each backbone, QMVU and QT share the frozen encoder, training data, identity initialization, optimizer, loss temperature $\tau=0.07$, seed 0 and budget of 5{,}000 steps. We train each architecture separately and use the checkpoint with the highest validation nDCG@10 in each run (\emph{best}).
+
+On ColQwen2.5, validation selected step 2{,}999 for QMVU and step 4{,}999 for QT. Appendix~\ref{app:hparams} lists the steps for all three backbones.
+
+\subsubsection{Metrics and uncertainty}
+Let $r_{i,k}\in\{0,1,2\}$ be the relevance grade at rank $k$ for query $i$. We use linear gain \cite{ndcg}. The ideal ordering $r^\star_{i,k}$ includes all relevance judgments, even for pages outside the shortlist. We set nDCG@10 to zero if the ideal gain is zero.
+\begin{equation}
+\mathrm{Hit@1}_i=\mathbf{1}[r_{i,1}>0],\qquad
+\mathrm{nDCG@10}_i=\frac{\sum_{k=1}^{10} r_{i,k}/\log_2(k+1)}
+{\sum_{k=1}^{10}r^\star_{i,k}/\log_2(k+1)}.
+\end{equation}
+For either metric let $a_{i,A}\in[0,1]$ denote the unrounded score of configuration $A$. Each query in $F$ has equal weight. We report means and paired differences in points,
+\begin{equation}
+M_A(F)=\frac{100}{|F|}\sum_{i\in F}a_{i,A},\qquad
+\Delta_{A,B}(F)=\frac{100}{|F|}\sum_{i\in F}(a_{i,A}-a_{i,B}).
+\label{eq:vidore-paired}
+\end{equation}
+Here $B$ in the subscript denotes the comparison method. A raw difference above $10^{-9}$ counts as a win for $A$, below $-10^{-9}$ as a loss and otherwise as a tie. W/L omits ties and W/T/L includes them.
+
+\textbf{Paired cluster bootstrap.} We group translations and queries with identical sets of relevant pages into clusters (2{,}339 clusters). For $C$ clusters we draw $C$ whole clusters $b_1,\ldots,b_C$ with replacement \cite{bootstrap,clusterboot}. For raw paired differences $z_i$, each replicate is
+\begin{equation}
+\widehat{\Delta}^{*}=100\,\frac{\sum_{k=1}^C\sum_{i\in b_k}z_i}{\sum_{k=1}^C|b_k|}.
+\label{eq:vidore-bootstrap}
+\end{equation}
+We use the 2.5th and 97.5th percentiles of 2{,}000 replicates (seed 0). These 95\% intervals describe sampling variation conditional on the runs and queries. They do not capture variation across training seeds or account for how the evaluation set was constructed.
+
+\input{sections/mmdocir-setup.tex}

@@ -1,0 +1,17 @@
+nhóm,luật,số câu,nDCG thắng/thua,ΔnDCG@10
+Con số / bảng,x_md_digit > P50 & x_qtg == extractive,1920,396/318 · 327/282 · 383/276,+0.46 · +0.39 · +0.50
+Con số / bảng,lang == french & x_md_pipe > P50,1209,276/257 · 244/243 · 249/242,+0.22 · +0.16 · +0.05
+Con số / bảng,qtype has numerical & x_pno <= P25,666,110/70 · 94/88 · 120/87,+0.54 · +1.22 · +1.43
+Con số / bảng,md_len > P50 & x_md_pipe > P75,2166,532/421 · 386/364 · 432/381,+0.48 · +0.20 · +0.40
+Con số / bảng,n_rel > P50 & qtype has numerical,852,286/256 · 226/205 · 233/198,+0.15 · +0.30 · +0.33
+Con số / bảng,corpus == hr & qtype has numerical,504,108/104 · 104/91 · 97/54,+0.12 · +0.34 · +1.01
+Con số / bảng,x_ans_n > P75 & x_md_pipe > P75,372,86/67 · 69/47 · 76/70,+0.25 · +0.61 · +0.77
+Con số / bảng,lang == french & x_md_pipe > P25,1220,279/259 · 246/244 · 250/248,+0.22 · +0.15 · +0.02
+Nội dung không phải chữ,ctype has Chart & x_multi_grade == False,1176,263/231 · 232/215 · 240/167,+0.20 · +0.12 · +1.29
+Nội dung không phải chữ,ctype has Infographic & qtype not has open-ended,1236,297/264 · 283/247 · 283/272,+0.27 · +0.15 · +0.32
+Nội dung không phải chữ,ctype not has Text & x_pno <= P50,486,46/41 · 54/28 · 59/43,-0.21 · +0.93 · +0.86
+Nội dung không phải chữ,ctype has Infographic & n_rel <= P25,246,14/9 · 25/14 · 39/18,+0.10 · +1.06 · +2.23
+Nội dung không phải chữ,ctype not has Text & md_len > P50,552,77/76 · 72/63 · 79/71,-0.13 · +0.50 · +0.86
+Nội dung không phải chữ,corpus == pharmaceuticals & ctype not has Text,126,6/4 · 11/3 · 18/10,-0.05 · +1.15 · +1.75
+Nội dung không phải chữ,corpus == finance_en & ctype has Chart,120,39/28 · 32/29 · 38/26,+0.05 · -0.18 · +1.18
+Nội dung không phải chữ,ctype not has Text & x_pipe == gretel,120,22/20 · 17/12 · 13/10,+0.58 · +0.86 · +0.01

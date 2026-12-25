@@ -1,0 +1,96 @@
+\clearpage
+\section{User Interface}
+\label{sec:demo}
+
+To show how QT can be used in practice, we built a web application for question answering over document pages. The user asks a question in natural language, the application retrieves the most relevant pages with the frozen backbone reranked by QT, and a vision--language model writes a short answer from these pages. The pages that support the answer are shown next to it, so that the user can check the answer against the source.
+
+\subsection{System overview}
+The application has three components.
+\begin{itemize}
+\item \textbf{Retriever.} ColQwen2.5 (\texttt{vidore/colqwen2.5-v0.2}) encodes the pages of the document library and the question. M0 scores the pages with MaxSim, and QT ($\tau=0.07$, the ViDoRe v3 checkpoint for ColQwen2.5 in Table~\ref{tab:main}) reranks them with a query-specific transformation.
+\item \textbf{Answer generator.} The top-ranked pages and the question are passed to Qwen2.5-VL-3B-Instruct, served with vLLM, which generates the answer. Answer generation can be switched off, in which case the application only returns the ranked pages.
+\item \textbf{Server.} Retrieval and generation run on a Kaggle GPU server, which the web interface reaches over the network.
+\end{itemize}
+
+\subsection{Main screens}
+Figure~\ref{fig:ui-main} shows the start screen, the document library and the settings.
+\begin{itemize}
+\item \textbf{Start screen} (Figure~\ref{fig:ui-home}). The user types a question or selects a suggested one. Selectors next to the input field choose the document collection and the retrieval method (QT), and a selector at the top chooses the retriever backbone. Previous questions are listed in the sidebar.
+\item \textbf{Document library} (Figure~\ref{fig:ui-library}). The library shows a thumbnail of every indexed page with its document name and page number. The demonstration library contains 24 pages from two corporate sustainability reports (Restaurant Brands International 2023 and McDonald's 2023--2024). The user can add documents by uploading a PDF or an image.
+\item \textbf{Settings} (Figure~\ref{fig:ui-settings}). This panel shows the state of the server, the loaded retriever and QT checkpoint, and the connection to the answer generator. It also sets whether answers are generated and how many pages are retrieved for each question (three in the examples).
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{\linewidth}
+\centering
+\includegraphics[width=0.85\linewidth]{images/ui/01-home.png}
+\caption{Start screen with suggested questions}
+\label{fig:ui-home}
+\end{subfigure}
+
+\vspace{6pt}
+\begin{subfigure}{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{images/ui/02-library.png}
+\caption{Document library}
+\label{fig:ui-library}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{images/ui/03-settings.png}
+\caption{Settings}
+\label{fig:ui-settings}
+\end{subfigure}
+\caption{Main screens of the web application}
+\label{fig:ui-main}
+\end{figure}
+
+\subsection{Answering a question}
+After a question is submitted, the result screen (Figure~\ref{fig:ui-answer}) shows the generated answer and the retrieved pages as cards numbered [1] to [3], in the order given by QT. Each card shows the document name, the page number, the QT score and the rank that the same page has under M0. When QT moves a page relative to the M0 ranking, the card marks the change. The screen also reports the retrieval time. Clicking a card opens the full page in a viewer (Figure~\ref{fig:ui-source}), where the user can step through the retrieved pages and read the evidence.
+
+Figure~\ref{fig:ui-examples} shows three further questions about the McDonald's report. Each asks for a number (a percentage, a count of audits and a reduction in plastic), and the application answers with the number and the pages it used. In the last example (Figure~\ref{fig:ui-happymeal}), the page in third position was ranked fourth by M0, and the card shows that QT moved it up by one position.
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{images/ui/05-answer-brands.png}
+\caption{Answer and retrieved pages}
+\label{fig:ui-answer}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{images/ui/06-source-brands.png}
+\caption{Page viewer for the first retrieved page}
+\label{fig:ui-source}
+\end{subfigure}
+\caption{Answering the question ``Which brands are part of Restaurant Brands International?''}
+\label{fig:ui-brands}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{images/ui/08-answer-packaging.png}
+\caption{Share of packaging from renewable, recycled or certified sources}
+\label{fig:ui-packaging}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{images/ui/11-answer-audits.png}
+\caption{Number of food safety audits}
+\label{fig:ui-audits}
+\end{subfigure}
+
+\vspace{6pt}
+\begin{subfigure}{0.49\linewidth}
+\centering
+\includegraphics[width=\linewidth]{images/ui/14-answer-happy-meal.png}
+\caption{Reduction of plastic in Happy Meal toys}
+\label{fig:ui-happymeal}
+\end{subfigure}
+\caption{Answers to three numerical questions about the McDonald's 2023--2024 report}
+\label{fig:ui-examples}
+\end{figure}

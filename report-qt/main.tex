@@ -1,0 +1,149 @@
+% !TEX program = xelatex
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.75cm]{geometry}
+% Fonts: works with XeLaTeX/LuaLaTeX (fontspec) and with pdfLaTeX (the default engine of many online editors).
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \defaultfontfeatures{Ligatures=TeX}
+  \setmainfont{lmroman12-regular.otf}[
+    BoldFont=lmroman12-bold.otf,
+    ItalicFont=lmroman12-italic.otf,
+    BoldItalicFont=lmroman10-bolditalic.otf
+  ]
+  \setmonofont[Scale=MatchLowercase]{lmmono10-regular.otf}
+\fi
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,multirow}
+\usepackage{caption,subcaption,graphicx,float}
+\usepackage{setspace,titlesec}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+% Support compiling main.tex inside report-qt/ or report-qt/main.tex from its parent.
+\makeatletter
+\def\input@path{{./}{report-qt/}}
+\makeatother
+\graphicspath{{./}{report-qt/}}
+\usepackage[unicode,hidelinks]{hyperref}
+
+\setstretch{1.0}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+\setlength{\emergencystretch}{2em}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+\numberwithin{equation}{section}
+\titleformat{\section}{\normalfont\LARGE\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{18pt}{12pt}
+\titlespacing*{\subsection}{0pt}{13pt}{6pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{4pt}
+\captionsetup{font=small,labelfont=bf,labelsep=space}
+\captionsetup[table]{position=top,skip=10pt}
+\renewcommand{\contentsname}{Table of Contents}
+\hypersetup{
+  bookmarksdepth=3,
+  pdftitle={Query-Specific Lenses for Late-Interaction Visual Document Retrieval},
+  pdfsubject={Course project report}
+}
+\pagestyle{plain}
+\raggedbottom
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\source}[1]{\par\noindent{\footnotesize #1\par}}
+% Placeholder for content to be filled in later (results, sizes, course details).
+\newcommand{\tbd}[1]{\textcolor{red}{[#1]}}
+% Notation.
+\newcommand{\vq}{\mathbf{q}}
+\newcommand{\vd}{\mathbf{d}}
+\newcommand{\mT}{\mathbf{T}}
+\newcommand{\mU}{\mathbf{U}}
+\newcommand{\mV}{\mathbf{V}}
+\newcommand{\mP}{\mathbf{P}}
+\newcommand{\mI}{\mathbf{I}}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\setlength{\parskip}{2pt}
+\centering
+\vspace*{0.20cm}
+{\large\bfseries HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY\par}
+\vspace{0.65cm}
+\includegraphics[height=3.25cm]{images/hust-logo.png}\par
+\vspace{0.75cm}
+{\large Course Project Report\par}
+\vspace{0.55cm}
+\rule{0.76\textwidth}{0.45pt}\par
+\vspace{0.55cm}
+{\bfseries\fontsize{26pt}{32pt}\selectfont Query-Specific Lenses\\for Late-Interaction Retrieval\par}
+\vspace{0.28cm}
+{\fontsize{16pt}{21pt}\selectfont Adapting QuARI to Multi-Vector\\Visual Document Retrieval\par}
+\vspace{0.55cm}
+\rule{0.76\textwidth}{0.45pt}\par
+\vfill
+{\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{0.76\textwidth}{@{}p{0.24\textwidth}L@{}}
+\textbf{Course} & Introduction to Deep Learning \\
+\textbf{Class ID} & 171133 \\
+\textbf{Instructor} & Dinh Viet Sang \\
+\end{tabularx}\par
+\vspace{0.35cm}
+\begin{tabular*}{0.76\textwidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule
+\textbf{Student name} & \textbf{Student ID} \\
+\midrule
+Hoang Danh Thai & 20235997 \\
+Ho Viet Quang & 20235991 \\
+Doan Trong Hoa & 20235935 \\
+Nguyen Huu Tuan Tu & 20236005 \\
+Pham Hien Mai & 20235970 \\
+Le Huy Dung & 20235919 \\
+\bottomrule
+\end{tabular*}\par}
+\vspace{0.80cm}
+{\large December 2026\par}
+\vspace*{0.30cm}
+\end{titlepage}
+
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\section*{Abstract}
+\phantomsection
+\addcontentsline{toc}{section}{Abstract}
+In visual document retrieval, features shared by similar pages can obscure the detail that answers a question. MaxSim can also reward an irrelevant page when a single patch matches a query token unusually well. We identify two theoretical motivations for adapting page embeddings to each query. Emphasizing details such as the requested year in a table could improve discrimination between similar pages, while reducing the influence of repeated logos could suppress noise from misleading matches. We adapt Query Adaptive Retrieval Improvement (QuARI) to multi-vector retrieval and evaluate a configuration called Query-Specific Transformation (QT). A transformer hypernetwork generates a linear map from the query tokens. QT applies this map to each patch embedding on the page and renormalizes the result before MaxSim scoring, leaving the query tokens unchanged. On the full ViDoRe v3 evaluation set, QT scores 0.15 nDCG@10 points below MaxSim and 0.11 points above QMVU, a variant that also updates query tokens. These averages give equal weight to ColPali, ColQwen2.5 and ColSmol. Our exploratory analysis prioritizes queries with larger QT gains over MaxSim. On this project set, QT scores 0.93 points above MaxSim and 0.45 points above QMVU. Gains over MaxSim are larger for numeric, tabular and non-textual queries than for other queries. When trained separately for within-document retrieval on MMDocIR, QT shows its largest gains on questions with table evidence across all three backbones. These patterns are consistent with better discrimination between similar pages that differ in a key detail. Evidence for noise suppression is weaker. More repeated false positives leave the top three than enter it on MMDocIR, but comparisons at the same starting rank show little evidence that QT selectively demotes these pages. By transforming stored page embeddings at query time, QT can adapt an existing retriever without retraining its backbone or rebuilding its index.
+
+\clearpage
+\begingroup
+\normalsize
+\setstretch{1.0}
+\setlength{\parskip}{0pt}
+\tableofcontents
+\endgroup
+\clearpage
+\pagenumbering{arabic}
+
+\input{sections/introduction.tex}
+\input{sections/related.tex}
+\input{sections/preliminaries.tex}
+\input{sections/method.tex}
+\input{sections/setup.tex}
+\input{sections/results.tex}
+\input{sections/demo.tex}
+\input{sections/discussion.tex}
+
+\input{references.tex}
+
+\clearpage
+\appendix
+\input{sections/appendix.tex}
+\end{document}

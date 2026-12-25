@@ -1,0 +1,40 @@
+% QMVU / QT forward pass (cùng nội dung với qmvu_equations.html). Dán vào báo cáo hoặc Overleaf; cần amsmath, amssymb.
+\documentclass[11pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\begin{document}
+
+\paragraph{Inputs (frozen multi-vector encoder).} $m$ query tokens, $n$ page patches, $r=128$, $L=4$.
+\begin{equation}
+Q=[q_1,\dots,q_m]^{\top}\in\mathbb{R}^{m\times 128},\qquad D=[d_1,\dots,d_n]^{\top}\in\mathbb{R}^{n\times 128},\qquad \|q_i\|=\|d_j\|=1
+\end{equation}
+
+\paragraph{Hypernetwork $H_\theta$.}
+\begin{align}
+\tilde q_i &= q_i+\sigma\,u\,\varepsilon_i,\qquad u\sim\mathcal U(0,1),\ \varepsilon_i\sim\mathcal N(0,I_{128}),\ \sigma=0.1 \quad(\text{training only})\\
+x_i &= \mathrm{LN}\big(\mathrm{MLP}_{\text{in}}(\tilde q_i)\big)+e^{\text{pos}}_{i}+e^{\text{type}}_{c_i}\in\mathbb{R}^{256},\qquad c_i\in\{\text{text},\text{aug}\}\\
+f^{U,(0)}_k &= e^{\text{type}}_{U}+e^{\text{idx}}_{k},\qquad f^{V,(0)}_k=e^{\text{type}}_{V}+e^{\text{idx}}_{r+k},\qquad k=1,\dots,r\\
+\big[H^{(t)};F_U^{(t)};F_V^{(t)}\big] &= \mathrm{Enc}_\theta\big(\big[X+\mathbf 1\,{e^{\text{step}}_{t}}^{\top};\,F_U^{(t-1)};\,F_V^{(t-1)}\big]\big),\qquad t=1,\dots,L
+\end{align}
+with $X,H^{(t)}\in\mathbb{R}^{m\times256}$ and $F_U^{(t)},F_V^{(t)}\in\mathbb{R}^{r\times256}$.
+
+\paragraph{Decoders and query-specific transform.} $P\in\mathbb{R}^{128\times128}$ is the PCA basis of page patch vectors.
+\begin{align}
+\Delta_i &= \mathrm{MLP}_q\big(h^{(L)}_i\big)\in\mathbb{R}^{128}\\
+U_q &= P+\mathrm{MLP}_u\big(F_U^{(L)}\big)^{\top},\qquad V_q=P+\mathrm{MLP}_v\big(F_V^{(L)}\big)^{\top}\in\mathbb{R}^{128\times r}\\
+T_q &= U_q\,V_q^{\top}\in\mathbb{R}^{128\times128}
+\end{align}
+
+\paragraph{Adapted late interaction.}
+\begin{align}
+q'_i &= \frac{q_i+\Delta_i}{\|q_i+\Delta_i\|}\ \ (\text{QMVU}),\qquad q'_i=q_i\ \ (\text{QT})\\
+\tilde d_j &= \frac{T_q\,d_j}{\|T_q\,d_j\|}\in\mathbb{R}^{128}\\
+s(Q,D) &= \frac{1}{m}\sum_{i=1}^{m}\max_{1\le j\le n}{q'_i}^{\top}\tilde d_j
+\end{align}
+
+\paragraph{Initialisation.} The last layer of $\mathrm{MLP}_q,\mathrm{MLP}_u,\mathrm{MLP}_v$ starts at zero:
+\begin{equation}
+\Delta_i=0,\quad T_q=PP^{\top}=I\ \Longrightarrow\ s(Q,D)=\mathrm{MaxSim}(Q,D)=\text{M0}
+\end{equation}
+
+\end{document}

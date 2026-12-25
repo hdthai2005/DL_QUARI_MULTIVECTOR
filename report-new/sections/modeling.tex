@@ -1,0 +1,153 @@
+\section{Modeling Approach and Evaluation}
+
+\subsection{Shared inputs and how we prepare them}
+\label{sec:shared-inputs}
+\label{sec:fold-preprocessing}
+OLS, Ridge, Polynomial Ridge, Random Forest and HGB train on apartments and rooms together. Their inputs are property type, district, floor area, bedroom count, furnishing status and valuation date (when we observed the asking price). Polynomial Ridge adds terms derived from area and property type. The baselines use the citywide median, the median by property type, or the median by district and type. Separate tests vary the inputs of HGB.
+
+In each split, the training portion fits the model and determines all preprocessing values. The held-out subset, or fold, applies the same fill values, scales and category mappings before scoring.
+
+Training medians fill missing floor areas and bedroom counts. We use 0 if the whole training column is missing. An extra flag is 1 for a missing value and 0 otherwise. With a training median of 40 square metres, a missing area is $(40,1)$ and a recorded area of 40 is $(40,0)$. Observation dates are measured in days since 1 November 2025. OLS, Ridge and Polynomial Ridge centre and scale the numbers, flags and elapsed days using training means and standard deviations. Random Forest and HGB keep their original scales.
+
+One-hot encoding gives each category learned in training its own column, set to 1 for that value and 0 otherwise. Missing furnishing, ward or commune, project and bathroom count use \texttt{Unknown}. Bathroom counts are category labels. Unseen types, districts, furnishing values and bathroom counts give all zeros for that field. Ward or commune and project group values seen fewer than 20 times in training into a rare category. Unseen values use that category if present and all zeros otherwise.
+
+Elapsed days encode chronological order. Adding sine and cosine terms for the annual month cycle lowered nine-input HGB MAE by about 850 VND per month in the 12-month check (Appendix~\ref{app:date-encoding}). The gain was small, so valuation dates use elapsed days unless otherwise stated.
+
+Taking the natural log of rent compresses the upper tail (Figure~\ref{fig:rent-distributions}) and reduces the influence of very high prices under squared-error training. Predictions are exponentiated before scoring in VND. For nine-input HGB, training on VND lowered MAE on high rents but raised overall MAE from 1.586 to 1.675 million VND per month (Appendix~\ref{app:log-target}). Given the overall result, we train regressors on log rent unless otherwise stated. The median baselines use VND directly.
+
+\newcommand{\modelconfig}[1]{%
+  \par\noindent
+  \begin{minipage}{\linewidth}
+  \small\setstretch{1.0}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth} L@{}}
+  \toprule
+  \textbf{Setting} & \textbf{Benchmark configuration} \\
+  \midrule
+  #1
+  \bottomrule
+  \end{tabularx}
+  \end{minipage}\par
+}
+
+\clearpage
+\begingroup
+\setlength{\parskip}{4pt}
+\subsection{Model selection and implementation}
+The three medians set reference prices. OLS and Ridge sum input contributions on the log-rent scale. Polynomial Ridge adds squared area and tests multiplying area by a property-type flag. A single regression tree learns where to split listings. Random Forest averages tree predictions, while HGB adds trees to reduce training error. The main models train on both types and share held-out observations within each observation month. The Bagged OLS and single-tree records give only overall scores. Default settings come from scikit-learn 1.9.1 (Appendix~\ref{app:provenance}).
+
+\subsubsection{Median baselines}
+A training median gives the same prediction to all listings in its group and minimizes absolute error among constant estimates \cite{gneiting2011}.
+
+\modelconfig{
+Estimator and target & Median of asking rents in the training portion, in VND per month. \\
+Listings used for the median & All training listings, those of the same property type, or those of the same type and district. \\
+Minimum for district and type & At least 10 training observations in the district and type. Otherwise, use the median for that type across Hanoi. \\
+}
+
+\subsubsection{Ordinary least squares}
+Ordinary least squares (OLS) minimizes squared errors in log rent. Its coefficients weight the prepared input columns. In all 35 OLS fits, linear dependence among those columns meant different coefficients could give the same fitted values (rank deficiency).
+
+\modelconfig{
+Estimator & \texttt{LinearRegression()} with library defaults \cite{sklearn_ols}. \\
+Objective & Least squares on log rent, with no coefficient penalty. \\
+Intercept and constraints & \texttt{fit\_intercept=True}, \texttt{positive=False} (defaults). \\
+Solver tolerance & \texttt{tol=1e-6} (default for the least-squares solve). \\
+}
+
+\subsubsection{Ridge regression}
+With the same input columns, Ridge adds an L2 penalty, \texttt{alpha} times the sum of squared coefficients. This discourages large weights, which can help when inputs overlap or a category has few training examples \cite{hoerl1970}.
+
+\modelconfig{
+Estimator & \texttt{Ridge(alpha=10)} \cite{sklearn_ridge}. \\
+Objective & Least squares on log rent with an L2 coefficient penalty. \\
+Intercept and solver & \texttt{fit\_intercept=True}, \texttt{solver='auto'} (defaults). \\
+}
+
+\clearpage
+
+\subsubsection{Polynomial Ridge regression}
+Squaring standardized floor area lets log rent change at different rates at different sizes. Multiplying standardized area by a flag (1 for apartment, 0 for room) lets the rate differ by property type. Both Polynomial Ridge variants retain the original input columns.
+
+\modelconfig{
+Base estimator & \texttt{Ridge(alpha=10)} with the same intercept and solver settings as Ridge. \\
+Variant A & Add only squared area, after filling missing values and standardizing area. \\
+Variant B & Add the same square and the interaction of standardized area with the apartment flag. \\
+Scaling of added terms & \texttt{StandardScaler} fitted on the training portion. \\
+}
+
+\subsubsection{Bagged OLS}
+For Bagged OLS, each fitted model uses a bootstrap sample, drawn with replacement from the training observations. Bagging then averages the fitted models' predictions. We have one overall score across the evaluated months (Appendix~\ref{app:supplementary-scores}).
+
+\modelconfig{
+Base learner & Ordinary least squares. \\
+Resampling and aggregation & 50 bootstrap fits per fold. Average the log-rent predictions, then exponentiate to return to VND. \\
+Unverified settings & Bootstrap sample size and seed, fitted preprocessing and which observations were held out. \\
+}
+
+\subsubsection{Single regression tree}
+A regression tree learns rules for dividing listings into smaller groups \cite{breiman1984}. For example, a tree can split by property type and then apply different area thresholds to apartments and rooms.
+
+\modelconfig{
+Base learner & One regression tree. The experiment record gives an aggregate score (Appendix~\ref{app:provenance}). \\
+Unverified settings & Split criterion and strategy, depth, minimum leaf size, seed, preprocessing and which observations were held out. \\
+}
+
+\clearpage
+
+\subsubsection{Random Forest}
+Random Forest combines many trees and averages their predictions. Each tree draws training rows with replacement and considers a random subset of input columns at each split \cite{breiman2001}. For both Random Forest and HGB, the monotonic constraints keep predicted rent from falling as floor area or bedroom count rises with all other inputs, including the missing flags, held fixed.
+
+\modelconfig{
+Estimator and size & \texttt{RandomForestRegressor}, \texttt{n\_estimators=300}. \\
+Tree growth & \texttt{max\_depth=None}. Each terminal group, or leaf, needs 10 or more examples (\texttt{min\_samples\_leaf=10}). \\
+Split candidates & Fraction of input columns considered at each split (\texttt{max\_features=0.7}). \\
+Split criterion & \texttt{criterion='squared\_error'} (default). \\
+Row sampling & \texttt{bootstrap=True}, \texttt{max\_samples=None} (defaults). Each sample equals the training set in size. \\
+Monotonic constraints & +1 (nondecreasing) for area and bedrooms, 0 (unrestricted) for all other columns. \\
+Reproducibility & \texttt{random\_state=42}, \texttt{n\_jobs=2}. \\
+}
+The forest uses scikit-learn's regression-tree and resampling implementation \cite{sklearn_rf}.
+
+\subsubsection{Histogram Gradient Boosting}
+Histogram Gradient Boosting (HGB) adds successive trees to reduce squared error on log rent \cite{friedman2001}. It groups numeric inputs into intervals, or bins, to limit split thresholds \cite{sklearn_hgb}. We score MAE in VND.
+
+\modelconfig{
+Estimator and loss & \texttt{HistGradientBoostingRegressor} with \texttt{loss='squared\_error'} on log rent. \\
+Boosting schedule & \texttt{max\_iter=200}, \texttt{learning\_rate=0.07}, \texttt{early\_stopping=False}. \\
+Tree growth & \texttt{max\_leaf\_nodes=15}, \texttt{min\_samples\_leaf=20}, \texttt{max\_depth=None} (depth default). \\
+Histogram and L2 penalty & \texttt{max\_bins=255} for non-missing values, \texttt{l2\_regularization=0.0} (defaults). \\
+Monotonic constraints & +1 for area and bedrooms, 0 for all other columns. \\
+Reproducibility & \texttt{random\_state=42}. \\
+}
+
+\subsection{HGB feature experiments}
+\label{sec:feature-experiments}
+\enlargethispage{\baselineskip}
+The six-input HGB had the lowest MAE on the shared inputs. On fixed splits and settings, we remove valuation date, add ward or commune, or add project identifier. The nine-input model adds ward or commune, project identifier and bathroom count. Compared with the ward-only version, it tests project and bathroom count jointly (Section~\ref{sec:feature-results}).
+\endgroup
+\clearpage
+
+\subsection{Same-month evaluation and comparison rule}
+\label{sec:same-month-evaluation}
+The \texttt{split\_group} field identifies related observations (Chapter~3). Monthly folds use the earliest observation per group, with ties broken by observation ID. For $n_\mathrm{apt}$ apartment groups and $n_\mathrm{room}$ room groups, $k=\min(5,\lfloor\min(n_\mathrm{apt},n_\mathrm{room})/5\rfloor)$. We require at least two folds and at least five held-out groups per type in each. We shuffle with seed 42 and stratify by property type. The nine months yield 35 folds and 9,880 held-out observations.
+
+Each representative is scored by the model fitted without its group \cite{roberts2017}. Figure~\ref{fig:same-month-fold} shows the first November split. Training prices can come from later in the month than scoring prices. Section~\ref{sec:chronological-evaluation} describes the fixed-cutoff evaluation.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.86\linewidth]{figures/same-month-fold.pdf}
+\caption{First November 2026 split. One observation represents each group for the month. We fit preprocessing and the model on 4,254 observations and hold out the remaining 1,064 for scoring.}
+\label{fig:same-month-fold}
+\source{Data from \path{fold_counts.csv} and \path{validation_assignments.csv}. See Appendix~\ref{app:provenance}.}
+\end{figure}
+
+For observed monthly rent $y_i$ and prediction $\widehat{y}_i$ from a split that held observation $i$ out, mean absolute error is
+\begin{equation}
+  \mathrm{MAE} = \frac{1}{N}\sum_{i=1}^{N}\left|\widehat{y}_i - y_i\right|,
+  \qquad N = 9{,}880.
+\end{equation}
+Overall MAE averages all errors in millions of VND per month. October and November 2026 contribute 9,192 of the 9,880 errors (93.0\%). We also report MAE by month and type. Main comparisons score the same observations. Matches for Bagged OLS and the single tree remain unverified (Appendix~\ref{app:supplementary-scores}).
+
+\subsection{Chronological holdout}
+\label{sec:chronological-evaluation}
+The cutoff was 31 October 2026. We compared the full history through that date with October alone. Each training set excluded groups appearing in November before we fitted preprocessing and both HGB models. The test set kept all 8,579 eligible observations from 2--26 November across 5,318 groups, including repeated observations. HGB settings followed the same-month comparison.

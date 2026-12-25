@@ -1,0 +1,305 @@
+\section{ViDoRe v3 hyperparameters}
+\label{app:hparams}
+
+\begin{table}[H]
+\centering
+\caption{ViDoRe v3 hyperparameters. The paired runs share the training protocol and start from the identity transformation.}
+\label{tab:hparams}
+\small
+\begin{tabularx}{\linewidth}{@{}L L@{}}
+\toprule
+Setting & Value \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Hypernetwork}} \\
+Rank $r$ / embedding dimension $E$ & 128 / 128 \\
+Layers / width / heads / feed-forward width & 4 / 256 / 8 / 1024 \\
+Refinement iterations $L$ & 4 \\
+Dropout & 0.1 \\
+Maximum query length & 256 tokens \\
+Input noise $\sigma$ & 0.1 \\
+Query-token decoder & QMVU only (Eq.~\ref{eq:qupdate}) \\
+Trainable parameters in QT & 3.6 million \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Training}} \\
+Steps & 5{,}000 \\
+Batch & 32 queries (16 ColPali training set, 16 VDR), 41 pages per query \\
+Hard negatives / same-document limit / semi-positives & 7 / 3 / 2 \\
+Semi-positive neighbours and temperature & 100, 0.05 \\
+Hard-negative mining & M0 ranks 4--100 \\
+Loss temperature $\tau$ & 0.07 for QMVU and QT \\
+Training seed & 0 for both architectures \\
+Optimizer & AdamW, $\beta=(0.9,0.98)$, weight decay 0.01 \\
+Learning rate & $10^{-5}\to2\times10^{-7}$, cosine, 5\% linear warm-up \\
+Gradient clipping & 1.0 \\
+Precision & bfloat16 autocast \\
+Validation & every 500 steps, up to 1{,}024 queries, nDCG@10 on the M0 top-100 \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Training data}} \\
+Queries per source (maximum) & 15{,}000 \\
+Page budget & 36{,}000 \\
+Validation split & 5\% of document groups \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Evaluation}} \\
+Reranked candidates & 100 (M0 top-100) \\
+Bootstrap resamples & 2{,}000 by cluster, seed 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Checkpoint identifiers.} We use \texttt{QMVU\_tau07\_s0@best} and \texttt{QT\_tau07\_s0@best} from NB19. Counting from zero, validation selected steps 2{,}999 and 4{,}999 on ColQwen2.5, 499 for both models on ColPali, and 499 and 1{,}499 on ColSmol, in QMVU and QT order. The \texttt{@last} checkpoints are at step 4{,}999. Test scores played no role in choosing these checkpoints.
+
+\clearpage
+\section{ViDoRe v3 supplementary results}
+\label{app:rules}
+\subsection{Content group definitions}
+Table~\ref{tab:features} defines the features. A query qualifies for a group if it meets any of its rules in Table~\ref{tab:rules}. We average page features over relevant pages. $P_k$ denotes the $k$-th percentile across the original query pool of the eight public corpora.
+
+\begin{table}[H]
+\centering
+\caption{Features used in the rules}
+\label{tab:features}
+\small
+\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+Feature & Meaning \\
+\midrule
+\texttt{qtype} & Query types annotated in ViDoRe v3 (a query can have several) \\
+\texttt{qtg} & Query type requested when the query was generated \\
+\texttt{ctype} & Content types of the evidence (a query can have several) \\
+\texttt{md\_digit} & Fraction of digits in the Markdown of the relevant pages \\
+\texttt{md\_pipe} & Density of the table separator \texttt{\textbar} in the Markdown of the relevant pages \\
+\texttt{md\_len} & Length of the Markdown of the relevant pages \\
+\texttt{n\_rel} & Number of relevant pages \\
+\texttt{page\_no} & Position of the relevant page in its document \\
+\texttt{n\_answers} & Number of reference answers \\
+\texttt{multi\_grade} & The relevant pages have different relevance grades \\
+\texttt{pipeline} & Query generation pipeline \\
+\texttt{corpus}, \texttt{lang} & Corpus and query language \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{The 16 rules defining the two ViDoRe v3 content groups}
+\label{tab:rules}
+\small
+\begin{tabularx}{\linewidth}{@{}r L@{}}
+\toprule
+\# & Rule \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Numeric and tabular content}} \\
+1 & $\texttt{md\_digit}>P_{50}$ and $\texttt{qtg}=$ extractive \\
+2 & $\texttt{lang}=$ French and $\texttt{md\_pipe}>P_{50}$ \\
+3 & $\texttt{qtype}$ includes numerical and $\texttt{page\_no}\le P_{25}$ \\
+4 & $\texttt{md\_len}>P_{50}$ and $\texttt{md\_pipe}>P_{75}$ \\
+5 & $\texttt{n\_rel}>P_{50}$ and $\texttt{qtype}$ includes numerical \\
+6 & $\texttt{corpus}=$ human resources and $\texttt{qtype}$ includes numerical \\
+7 & $\texttt{n\_answers}>P_{75}$ and $\texttt{md\_pipe}>P_{75}$ \\
+8 & $\texttt{lang}=$ French and $\texttt{md\_pipe}>P_{25}$ \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Non-textual content}} \\
+1 & $\texttt{ctype}$ includes chart and not $\texttt{multi\_grade}$ \\
+2 & $\texttt{ctype}$ includes infographic and $\texttt{qtype}$ does not include open-ended \\
+3 & $\texttt{ctype}$ does not include text and $\texttt{page\_no}\le P_{50}$ \\
+4 & $\texttt{ctype}$ includes infographic and $\texttt{n\_rel}\le P_{25}$ \\
+5 & $\texttt{ctype}$ does not include text and $\texttt{md\_len}>P_{50}$ \\
+6 & $\texttt{corpus}=$ pharmaceuticals and $\texttt{ctype}$ does not include text \\
+7 & $\texttt{corpus}=$ English-language finance and $\texttt{ctype}$ includes chart \\
+8 & $\texttt{ctype}$ does not include text and $\texttt{pipeline}=$ Gretel \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\newpage
+\subsection{Results by content group and language}
+\label{app:vidore-results}
+The numeric and tabular group overlaps with the non-textual group.
+
+\begin{table}[H]
+\centering
+\caption{QT minus M0 by group, with 95\% intervals and wins/losses.}
+\label{tab:groups}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.0}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}l r c c c@{}}
+\toprule
+Group & Queries & ColQwen2.5 & ColPali & ColSmol \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{nDCG@10}} \\
+Numeric and tabular & 4{,}327 & $+1.30$ [+1.10, +1.52] & $+1.00$ [+0.78, +1.23] & $+1.74$ [+1.47, +2.01] \\
+ &  & (1024/583) & (819/555) & (938/490) \\
+Non-textual & 2{,}775 & $+1.01$ [+0.77, +1.25] & $+1.21$ [+0.94, +1.50] & $+2.09$ [+1.74, +2.47] \\
+ &  & (602/375) & (567/323) & (597/304) \\
+Other & 6{,}630 & $+0.57$ [+0.42, +0.72] & $+0.40$ [+0.27, +0.53] & $+0.84$ [+0.68, +1.01] \\
+ &  & (1344/1236) & (1184/1167) & (1158/1033) \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Hit@1}} \\
+Numeric and tabular & 4{,}327 & $+2.08$ [+1.55, +2.62] & $+2.06$ [+1.51, +2.64] & $+2.61$ [+2.03, +3.19] \\
+ &  & (105/15) & (110/21) & (127/14) \\
+Non-textual & 2{,}775 & $+1.66$ [+1.08, +2.28] & $+2.05$ [+1.40, +2.75] & $+2.59$ [+1.90, +3.32] \\
+ &  & (56/10) & (66/9) & (82/10) \\
+Other & 6{,}630 & $+1.24$ [+0.84, +1.67] & $+1.16$ [+0.74, +1.58] & $+1.73$ [+1.31, +2.20] \\
+ &  & (122/40) & (120/43) & (155/40) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Each corpus has a single document language. We report results by query language and by whether the query and document languages agree.
+
+\begin{table}[H]
+\centering
+\caption{Results by language. The three backbone columns give QT minus M0 in nDCG@10 with 95\% intervals. The last gives QMVU minus M0 in the same order.}
+\label{tab:lang}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}l r c c c c@{}}
+\toprule
+Language & Queries & ColQwen2.5 & ColPali & ColSmol & QMVU \\
+\midrule
+English & 2{,}125 & $+0.90$ [+0.70, +1.13] & $+0.71$ [+0.49, +0.94] & $+1.08$ [+0.84, +1.33] & $+0.54$ / $+0.49$ / $+0.51$ \\
+French & 2{,}080 & $+0.95$ [+0.74, +1.17] & $+0.76$ [+0.55, +0.99] & $+1.31$ [+1.05, +1.59] & $+0.38$ / $+0.22$ / $+0.44$ \\
+Spanish & 2{,}100 & $+0.82$ [+0.61, +1.04] & $+0.54$ [+0.36, +0.74] & $+1.72$ [+1.43, +2.03] & $+0.49$ / $+0.24$ / $+0.95$ \\
+German & 2{,}079 & $+0.86$ [+0.65, +1.08] & $+0.59$ [+0.38, +0.81] & $+0.91$ [+0.66, +1.17] & $+0.58$ / $+0.36$ / $+0.40$ \\
+Italian & 2{,}018 & $+0.85$ [+0.63, +1.07] & $+0.54$ [+0.35, +0.73] & $+1.34$ [+1.05, +1.63] & $+0.23$ / $+0.22$ / $+0.58$ \\
+Portuguese & 2{,}096 & $+0.70$ [+0.48, +0.93] & $+0.83$ [+0.61, +1.07] & $+1.32$ [+1.05, +1.62] & $+0.48$ / $+0.58$ / $+1.01$ \\
+\midrule
+Non-English & 10{,}373 & $+0.83$ [+0.72, +0.95] & $+0.65$ [+0.54, +0.77] & $+1.32$ [+1.17, +1.48] & $+0.43$ / $+0.32$ / $+0.68$ \\
+Same language & 2{,}139 & $+0.81$ [+0.62, +1.00] & $+0.69$ [+0.48, +0.91] & $+1.20$ [+0.93, +1.46] & $+0.56$ / $+0.38$ / $+0.56$ \\
+Cross-language & 10{,}359 & $+0.85$ [+0.73, +0.98] & $+0.66$ [+0.55, +0.77] & $+1.30$ [+1.15, +1.45] & $+0.43$ / $+0.35$ / $+0.67$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+All 18 QT intervals for the six languages lie above zero. When query and document languages agree, QMVU gains 0.56, 0.38 and 0.56 points. For cross-language queries the gains are 0.43, 0.35 and 0.67 points, respectively.
+
+\newpage
+\subsection{Results by benchmark label and corpus}
+\label{sec:labels}
+Queries with several labels contribute to each corresponding row. The benchmark label Other covers 320 queries and differs from the group Other in Table~\ref{tab:groups-qmvu}. All differences use M0 as the reference.
+
+\begin{table}[H]
+\centering
+\caption{Results by label. QT changes in nDCG@10 with 95\% intervals and QMVU changes in the order ColQwen2.5 / ColPali / ColSmol.}
+\label{tab:labels}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.06}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}l r c c c c@{}}
+\toprule
+Label & Queries & ColQwen2.5 & ColPali & ColSmol & QMVU \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Content type}} \\
+Text & 11{,}479 & $+0.82$ [+0.70, +0.94] & $+0.60$ [+0.49, +0.70] & $+1.15$ [+1.02, +1.29] & $+0.43$ / $+0.27$ / $+0.50$ \\
+Table & 4{,}634 & $+0.96$ [+0.77, +1.13] & $+0.65$ [+0.48, +0.83] & $+1.51$ [+1.29, +1.76] & $+0.82$ / $+0.57$ / $+0.93$ \\
+Chart & 1{,}778 & $+0.72$ [+0.44, +1.04] & $+0.93$ [+0.63, +1.23] & $+1.84$ [+1.38, +2.29] & $+0.54$ / $+1.01$ / $+1.16$ \\
+Infographic & 2{,}041 & $+0.62$ [+0.39, +0.88] & $+0.64$ [+0.41, +0.90] & $+1.15$ [+0.82, +1.48] & $+0.34$ / $+0.53$ / $+0.39$ \\
+Image & 963 & $+0.42$ [+0.07, +0.80] & $+0.23$ [-0.04, +0.52] & $+0.94$ [+0.53, +1.41] & $-0.01$ / $+0.25$ / $+0.39$ \\
+Mixed & 1{,}025 & $+0.50$ [+0.18, +0.85] & $+0.64$ [+0.32, +0.98] & $+0.94$ [+0.53, +1.36] & $+0.02$ / $+0.61$ / $+0.62$ \\
+Other & 320 & $+0.26$ [-0.27, +0.87] & $+0.02$ [-0.44, +0.51] & $+0.92$ [+0.33, +1.59] & $-0.20$ / $+0.08$ / $+0.04$ \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Query type}} \\
+Extractive & 4{,}406 & $+1.01$ [+0.81, +1.22] & $+0.97$ [+0.78, +1.16] & $+1.60$ [+1.38, +1.84] & $+0.74$ / $+0.50$ / $+1.04$ \\
+Numerical & 2{,}613 & $+1.32$ [+1.05, +1.58] & $+1.04$ [+0.76, +1.38] & $+1.93$ [+1.59, +2.32] & $+1.07$ / $+0.75$ / $+1.18$ \\
+Boolean & 1{,}405 & $+0.79$ [+0.47, +1.12] & $+0.63$ [+0.34, +0.95] & $+1.19$ [+0.78, +1.61] & $+0.34$ / $+0.21$ / $+0.16$ \\
+Enumerative & 1{,}920 & $+0.74$ [+0.48, +1.03] & $+0.60$ [+0.37, +0.84] & $+1.13$ [+0.83, +1.44] & $+0.51$ / $+0.35$ / $+0.73$ \\
+Open-ended & 3{,}858 & $+0.62$ [+0.44, +0.81] & $+0.29$ [+0.14, +0.44] & $+0.76$ [+0.56, +0.97] & $+0.13$ / $+0.16$ / $+0.20$ \\
+Compare-and-contrast & 2{,}220 & $+0.95$ [+0.67, +1.24] & $+0.81$ [+0.55, +1.10] & $+1.59$ [+1.21, +2.02] & $+0.27$ / $+0.47$ / $+0.89$ \\
+Multi-hop & 1{,}037 & $+0.79$ [+0.45, +1.18] & $+0.45$ [+0.07, +0.84] & $+1.09$ [+0.66, +1.53] & $+0.49$ / $+0.20$ / $+0.36$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Results by corpus. M0 nDCG@10 and differences from M0 in the order ColQwen2.5 / ColPali / ColSmol.}
+\label{tab:corpus}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.06}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}l r c c c@{}}
+\toprule
+Corpus & Queries & M0 nDCG@10 & QMVU $\Delta$ & QT $\Delta$ \\
+\midrule
+Computer science & 1{,}070 & 73.24 / 65.62 / 38.84 & $+0.38$ / $-0.22$ / $-0.13$ & $+0.62$ / $+0.41$ / $+0.66$ \\
+Energy & 1{,}596 & 61.38 / 46.72 / 33.00 & $+0.68$ / $+0.53$ / $+1.59$ & $+0.92$ / $+1.03$ / $+1.72$ \\
+Finance (English) & 1{,}551 & 54.17 / 35.41 / 31.26 & $+0.84$ / $+0.31$ / $+0.36$ & $+1.14$ / $+0.42$ / $+1.20$ \\
+Finance (French) & 1{,}620 & 39.90 / 23.32 / 21.51 & $+0.80$ / $+0.32$ / $+1.12$ & $+0.89$ / $+0.48$ / $+1.42$ \\
+Human resources & 1{,}664 & 52.85 / 43.46 / 17.56 & $+0.46$ / $+0.80$ / $+0.28$ & $+0.96$ / $+1.13$ / $+1.43$ \\
+Industrial maintenance & 1{,}495 & 45.38 / 32.81 / 15.19 & $+0.57$ / $+0.06$ / $+0.20$ & $+1.05$ / $+0.67$ / $+0.53$ \\
+Pharmaceuticals & 1{,}930 & 61.13 / 54.27 / 32.88 & $-0.14$ / $+0.39$ / $+1.04$ & $+0.39$ / $+0.49$ / $+1.85$ \\
+Physics & 1{,}572 & 45.69 / 41.67 / 23.52 & $+0.13$ / $+0.40$ / $+0.35$ & $+0.84$ / $+0.59$ / $+1.05$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Numerical questions have the largest QT gain among the seven query types on each backbone (Table~\ref{tab:labels}). QMVU exceeds M0 in seven of eight corpora on each backbone. The exceptions are pharmaceuticals on ColQwen2.5 ($-0.14$) and computer science on ColPali ($-0.22$) and ColSmol ($-0.13$).
+
+\newpage
+\subsection{Query updates and ranking differences}
+\label{sec:token-shift}
+For the set $I_q$ of valid text tokens in query $q$, we measure the mean cosine distance between original and updated tokens. We exclude augmentation tokens and padding.
+\begin{equation}
+s_q=\frac{1}{|I_q|}\sum_{i\in I_q}\bigl(1-\cos(\vq'_i,\vq_i)\bigr).
+\label{eq:query-shift}
+\end{equation}
+We average $s_q$ over queries. QT has $s_q=0$ by construction. Since the measure uses no page embeddings, it cannot identify a joint rotation of the two outputs.
+
+\begin{table}[H]
+\centering
+\caption{Mean QMVU token shift, its last-to-best ratio and QMVU minus M0 nDCG@10 by increasing quartile of shift at \emph{best}.}
+\label{tab:token-shift}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Backbone & Best & Last & Ratio & Q1 & Q2 & Q3 & Q4 \\
+\midrule
+ColQwen2.5 & 0.015133 & 0.019888 & $1.31\times$ & $+0.61$ & $+0.44$ & $+0.40$ & $+0.36$ \\
+ColPali & 0.005465 & 0.029283 & $5.36\times$ & $+0.13$ & $+0.31$ & $+0.37$ & $+0.60$ \\
+ColSmol & 0.009014 & 0.052846 & $5.86\times$ & $+0.30$ & $+0.50$ & $+0.94$ & $+0.86$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+QMVU gains fall across quartiles on ColQwen2.5, rise on ColPali and peak in the third quartile on ColSmol. These comparisons across queries cannot establish a causal effect of token movement.
+
+\textbf{Differences by content group.} On ColPali, the nDCG@10 intervals for both rule-based groups include zero (Table~\ref{tab:paired-groups}). In the numeric and tabular group, QT wins on fewer queries than it loses, yet has a positive mean difference because the gains outweigh the losses in total.
+
+\begin{table}[H]
+\centering
+\caption{QT minus QMVU by group at the validation-selected checkpoints. Each metric shows the mean difference, 95\% interval and wins/ties/losses.}
+\label{tab:paired-groups}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.14}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llcr@{\hspace{12pt}}cr@{}}
+\toprule
+ & & \multicolumn{2}{c}{nDCG@10} & \multicolumn{2}{c}{Hit@1} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Backbone & Group & $\Delta$ [95\% CI] & W/T/L & $\Delta$ [95\% CI] & W/T/L \\
+\midrule
+ColQwen2.5 & Numeric/tabular & $+0.25$ [+0.04, +0.45] & 804/2726/797 & $+0.79$ [+0.16, +1.43] & 94/4173/60 \\
+ & Non-textual & $+0.11$ [-0.17, +0.40] & 477/1764/534 & $+0.18$ [-0.57, +0.94] & 45/2690/40 \\
+ & Other & $+0.59$ [+0.43, +0.75] & 1494/3988/1148 & $+0.84$ [+0.34, +1.32] & 131/6424/75 \\
+\addlinespace[5pt]
+ColPali & Numeric/tabular & $+0.06$ [-0.14, +0.25] & 620/3064/643 & $+0.25$ [-0.28, +0.78] & 60/4218/49 \\
+ & Non-textual & $+0.06$ [-0.18, +0.29] & 421/1917/437 & $+0.11$ [-0.58, +0.82] & 41/2696/38 \\
+ & Other & $+0.51$ [+0.36, +0.67] & 1299/4374/957 & $+0.59$ [+0.16, +1.00] & 110/6449/71 \\
+\addlinespace[5pt]
+ColSmol & Numeric/tabular & $+0.58$ [+0.37, +0.78] & 767/2945/615 & $+1.25$ [+0.65, +1.82] & 98/4185/44 \\
+ & Non-textual & $+0.60$ [+0.32, +0.89] & 491/1928/356 & $+0.72$ [+0.11, +1.36] & 50/2695/30 \\
+ & Other & $+0.65$ [+0.48, +0.82] & 1214/4470/946 & $+1.60$ [+1.13, +2.08] & 155/6426/49 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\input{sections/mmdocir-appendix.tex}

@@ -1,0 +1,113 @@
+\clearpage
+\section{Supplementary Evaluation}
+\label{app:followup}
+\begingroup
+\small
+\setstretch{1.0}
+\setlength{\parskip}{4pt}
+
+\subsection{Elapsed days and cyclical month encoding}
+\label{app:date-encoding}
+This experiment scored 9,761 group-month representatives from 1 December 2025 to 30 November 2026. Five folds kept each property group on one side of each split across the full window. The 9,192 October and November representatives account for most of the scores. Having several months in a fold allows a cyclical month input to vary. It is constant within each fold of the same-month benchmark. The four encodings used the same folds, model settings and log-rent target.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\centering
+\captionof{table}{Date encoding comparison on five grouped folds. MAE is in million VND/month.}
+\label{tab:date-encoding-check}
+\begin{tabularx}{0.96\linewidth}{@{}Lrrrr@{}}
+\toprule
+Configuration & No date & Elapsed days & Cyclical month & Both \\
+\midrule
+OLS                   & 1.9288 & 1.9216 & 1.9135 & 1.9142 \\
+Ridge                 & 1.9314 & 1.9243 & 1.9162 & 1.9169 \\
+Polynomial Ridge      & 1.7996 & 1.7962 & 1.7919 & 1.7927 \\
+Random Forest         & 1.6167 & 1.6154 & 1.6181 & 1.6174 \\
+HGB 6                 & 1.5465 & 1.5463 & 1.5467 & 1.5485 \\
+HGB 6 plus project    & 1.5460 & 1.5489 & 1.5453 & 1.5496 \\
+HGB 6 plus ward       & 1.5115 & 1.5109 & 1.5138 & 1.5090 \\
+HGB 9                 & 1.4891 & 1.4877 & 1.4872 & 1.4868 \\
+\bottomrule
+\end{tabularx}
+\source{Experiment scores in \path{output/benchmark-followup/tables/ma-hoa-ngay.csv}.}
+\end{minipage}\par\smallskip
+
+For HGB 9, adding the sine and cosine of month to elapsed days reduced MAE by about 847 VND/month on these folds. Both inputs retain calendar information, with elapsed days recording time order and sine and cosine recording position in the annual cycle.
+
+\subsection{Learning log rent or rent in VND}
+\label{app:log-target}
+The comparison kept the same 35 monthly folds, 9,880 held-out observations, inputs, settings and squared-error loss. Both approaches were scored in VND. The high-rent subset contains 1,056 observations at or above the training P90 for their type and fold. On that subset, the VND target reduced mean underprediction for HGB 9 from 3.693 to 3.084 million VND/month.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\centering
+\captionof{table}{MAE by training target on the same monthly folds, in million VND/month.}
+\label{tab:log-target-check}
+\begin{tabularx}{0.96\linewidth}{@{}Lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{All observations} & \multicolumn{2}{c}{High-rent subset} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Configuration & Log rent & Rent in VND & Log rent & Rent in VND \\
+\midrule
+OLS                   & 2.083 & 1.926 & 6.363 & 4.315 \\
+Ridge                 & 1.945 & 1.895 & 5.159 & 4.275 \\
+Polynomial Ridge      & 1.848 & 1.833 & 4.796 & 4.225 \\
+Random Forest         & 1.683 & 1.737 & 4.806 & 4.408 \\
+HGB 5                 & 1.628 & 1.699 & 4.309 & 4.147 \\
+HGB 6                 & 1.628 & 1.705 & 4.317 & 4.152 \\
+HGB 6 plus project    & 1.627 & 1.707 & 4.322 & 4.160 \\
+HGB 6 plus ward       & 1.609 & 1.688 & 4.296 & 4.123 \\
+HGB 9                 & 1.586 & 1.675 & 4.232 & 4.034 \\
+\bottomrule
+\end{tabularx}
+\source{Experiment scores and high-rent cutoffs in \path{output/benchmark-followup/tables/log-va-vnd.csv} and \path{nguong-p90-theo-fold.csv}.}
+\end{minipage}\par\smallskip
+
+\clearpage
+\subsection{Minimum leaf size in February and April}
+\label{app:february-leaf-check}
+We varied only the minimum number of training observations per leaf, using the same groups and folds for each setting. February had 26 training observations per fold and 39 held-out observations across three folds. April had 12 training observations per fold and 18 held-out observations across three folds. April contained only rooms and lies outside the nine-month comparison requiring both property types.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\centering
+\captionof{table}{HGB 9 sensitivity to minimum leaf size. MAE is in million VND/month.}
+\label{tab:february-leaf-check}
+\begin{tabularx}{0.96\linewidth}{@{}Lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{February} & \multicolumn{2}{c}{April} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Minimum per leaf & Trees split & MAE & Trees split & MAE \\
+\midrule
+20 & 0/200 & 2.360 & 0/200 & 1.486 \\
+10 & 200/200 & 1.743 & 0/200 & 1.486 \\
+5  & 200/200 & 1.414 & 200/200 & 1.093 \\
+\bottomrule
+\end{tabularx}
+\source{Tree counts apply to each fold. See \path{.work/benchmark-followup/feb_leaf_checks.csv} and \path{april_leaf_sensitivity.csv}.}
+\end{minipage}\par\smallskip
+
+In February, the district-and-type median had lower absolute error than HGB 9 on 29 of 39 held-out observations. The one-sided sign test gives $p=0.00169$, or $p=0.0152$ after Bonferroni adjustment across nine months. We ran the leaf-size comparison after observing February's result. It checks whether trees can split under a smaller leaf requirement and how the scores change on those folds.
+
+\subsection{November holdout with a date split only}
+\label{app:cutoff-robustness}
+Table~\ref{tab:cutoff-date-only} uses the same 8,579 November observations as the holdout in Section~\ref{sec:november-holdout-results}. The training sets retain earlier observations from property groups that reappear in November. This changes both the size and the composition of the training data compared with the split that keeps property groups separate.
+
+\par\smallskip\noindent\begin{minipage}{\linewidth}
+\centering
+\captionof{table}{November holdout with a date split only. MAE is in million VND/month.}
+\label{tab:cutoff-date-only}
+\begin{tabularx}{0.96\linewidth}{@{}Lrrr@{}}
+\toprule
+Training window & Training observations & HGB 6 & HGB 9 \\
+\midrule
+Through 31 October & 4,775 & 1.558 & 1.519 \\
+October only      & 4,030 & 1.559 & 1.513 \\
+\bottomrule
+\end{tabularx}
+\source{Experiment scores in \path{output/benchmark-followup/tables/cutoff-thang-10-diem.csv}.}
+\end{minipage}\par\smallskip
+
+For the split that keeps property groups separate, we also measured the area between the predicted and observed cumulative curves on the log-price axis (Wasserstein distance). With training through October, the apartment and room distances were 0.07230 and 0.08275 for HGB 6 and 0.07517 and 0.07509 for HGB 9. A one-sided comparison for a smaller apartment distance gave $p=0.065$ and $p=0.505$, respectively. The 20,000 bootstrap draws kept observations and their predictions together by property group. These comparisons estimate uncertainty in the difference between property types for the fitted models.
+
+\source{Both files are under \path{output/benchmark-followup/tables/}.
+The distribution measurements are in \path{phan-bo-thang-11-cutoff.csv}.
+The test results are in \path{phan-bo-thang-11-cutoff-kiem-dinh.csv}.}
+\par\endgroup

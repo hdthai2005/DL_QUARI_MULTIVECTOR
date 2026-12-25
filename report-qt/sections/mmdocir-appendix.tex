@@ -1,0 +1,297 @@
+\clearpage
+\section{MMDocIR protocol and supplementary results}
+\label{app:mmd}
+
+\subsection{Training sample and run selection}
+Each MMDocIR training record supplies a question, a positive page and a negative page. We normalize the questions and remove reference matches, duplicate records and questions whose text points to conflicting positive pages. We divide the target of 30{,}000 questions as evenly as possible among sources and redistribute unused quotas from smaller sources.
+
+\begin{table}[H]
+\centering
+\caption{MMDocIR training records and target quotas before image checks.}
+\label{tab:mmd-sample}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Source & Records & After text filtering & Target quota \\
+\midrule
+ArxivQA & 10{,}838 & 9{,}003 & 4{,}615 \\
+DUDE & 2{,}715 & 2{,}430 & 2{,}430 \\
+MP-DocVQA & 6{,}122 & 5{,}087 & 4{,}615 \\
+SciQAG & 4{,}496 & 4{,}496 & 4{,}496 \\
+SlideVQA & 11{,}606 & 9{,}326 & 4{,}615 \\
+TAT-DQA & 14{,}249 & 12{,}413 & 4{,}615 \\
+Wiki-ss & 15{,}293 & 14{,}968 & 4{,}614 \\
+\midrule
+Total & 65{,}319 & 57{,}723 & 30{,}000 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Within each source we sort by the SHA-256 hash of the seed 0, source identifier and row index. For a quota $a$ we reserve up to $\lfloor1.05a\rfloor+50$ candidates, subject to availability. This procedure favours coverage of the seven sources and changes their relative frequencies.
+
+The duplicate checks use both evaluation sets as references only. Image hashes and thumbnail similarity identify 46 documents to exclude. We drop questions with missing or blocked positive pages and replace them from the same source when possible. We discard blocked negatives. The 29{,}929 remaining questions reference 38{,}224 pages. Applying the 36{,}000-page budget preserves all these questions before the split described in Section~\ref{sec:mmd-setup}.
+
+\begin{table}[H]
+\centering
+\caption{MMDocIR checkpoints. Validation selects the step within a run. Test nDCG@10 selects the seed for each backbone. Log steps start at zero.}
+\label{tab:mmd-runs}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Backbone & Selected seed & Log step \\
+\midrule
+ColQwen2.5 & 2 & 2{,}499 \\
+ColPali & 1 & 499 \\
+ColSmol & 3 & 2{,}999 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\newpage
+\subsection{Group assignment and results}
+\textbf{Identifying repeated false positives.} For each question and backbone, we identify irrelevant pages among the top three M0 results. For each such page, we count other questions from the same document for which the page is also irrelevant and in the top three. We exclude the current question, convert the remaining texts to lower case, trim and collapse whitespace, and count identical texts once.
+
+A backbone flags the page if at least two other distinct questions qualify. When two or more backbones flag the same page for a question, we retain the pair. We count the question once even if it has several such pages. This analysis requires relevance labels and access to other questions about the document.
+
+\textbf{Resolving overlap.} The annotations identify 451 questions with \emph{Table} or \emph{multimodal-t} evidence, including mixed evidence. Of these, 137 also have a repeated false positive and stay in Repeated false positives. The remaining 314 form Table evidence. The 939 questions meeting neither condition form Other.
+
+\begin{table}[H]
+\centering
+\caption{MMDocIR micro nDCG@10 by group with conditional document bootstrap intervals.}
+\label{tab:mmd-detail}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.11}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrcr@{}}
+\toprule
+Backbone & M0 & QT & $\Delta$ & 95\% CI & W/T/L \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Table evidence}} \\
+ColQwen2.5 & 74.28 & 75.95 & $+1.66$ & $[+0.29, +3.23]$ & 35/263/16 \\
+\addlinespace[3pt]
+ColPali & 70.96 & 71.25 & $+0.30$ & $[-0.77, +1.39]$ & 35/256/23 \\
+\addlinespace[3pt]
+ColSmol & 73.17 & 74.59 & $+1.42$ & $[+0.19, +2.71]$ & 50/234/30 \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Repeated false positives}} \\
+ColQwen2.5 & 76.45 & 77.12 & $+0.67$ & $[-0.15, +1.51]$ & 44/331/30 \\
+\addlinespace[3pt]
+ColPali & 70.29 & 70.45 & $+0.16$ & $[-0.68, +1.36]$ & 33/343/29 \\
+\addlinespace[3pt]
+ColSmol & 74.33 & 74.87 & $+0.54$ & $[-0.52, +1.92]$ & 60/294/51 \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Other}} \\
+ColQwen2.5 & 81.51 & 81.68 & $+0.18$ & $[-0.44, +0.85]$ & 68/776/95 \\
+\addlinespace[3pt]
+ColPali & 77.30 & 77.03 & $-0.27$ & $[-1.01, +0.40]$ & 86/760/93 \\
+\addlinespace[3pt]
+ColSmol & 77.80 & 78.09 & $+0.29$ & $[-0.60, +1.14]$ & 114/710/115 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{MMDocIR micro $\Delta$ recall in the order ColQwen2.5 / ColPali / ColSmol.}
+\label{tab:mmd-grouprec}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccc@{}}
+\toprule
+Group & Recall@1 & Recall@3 & Recall@5 \\
+\midrule
+Table evidence & $+1.27$ / $+1.06$ / $+0.50$ & $+1.43$ / $-0.32$ / $+0.69$ & $+0.88$ / $-0.32$ / $+1.30$ \\
+\addlinespace[3pt]
+\shortstack[l]{Repeated false\\positives} & $+0.37$ / $-0.04$ / $+0.43$ & $+0.99$ / $+0.12$ / $-0.16$ & $-0.39$ / $+1.42$ / $-0.74$ \\
+\addlinespace[3pt]
+Other & $+1.35$ / $-0.73$ / $+1.03$ & $+0.12$ / $+0.54$ / $-0.18$ & $-0.91$ / $+0.14$ / $-0.22$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+For Repeated false positives, all three nDCG@10 intervals include zero. Recall@5 falls on ColQwen2.5 and ColSmol and rises on ColPali.
+
+\newpage
+\subsection{Question and domain averages}
+\begin{table}[H]
+\centering
+\caption{MMDocIR micro recall and Hit@1. Intervals are conditional on the selected runs.}
+\label{tab:mmd-micro}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.11}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrcr@{}}
+\toprule
+Backbone & M0 & QT & $\Delta$ & 95\% CI & W/T/L \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Recall@1}} \\
+ColQwen2.5 & 59.77 & 60.87 & $+1.10$ & $[+0.20, +2.07]$ & 42/1593/23 \\
+\addlinespace[3pt]
+ColPali & 54.35 & 54.13 & $-0.22$ & $[-1.19, +0.87]$ & 39/1577/42 \\
+\addlinespace[3pt]
+ColSmol & 56.33 & 57.12 & $+0.78$ & $[-0.38, +1.91]$ & 69/1532/57 \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Recall@3}} \\
+ColQwen2.5 & 80.03 & 80.61 & $+0.58$ & $[-0.25, +1.36]$ & 37/1594/27 \\
+\addlinespace[3pt]
+ColPali & 75.83 & 76.10 & $+0.28$ & $[-0.58, +1.15]$ & 38/1589/31 \\
+\addlinespace[3pt]
+ColSmol & 76.86 & 76.85 & $-0.01$ & $[-1.08, +1.17]$ & 50/1562/46 \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Recall@5}} \\
+ColQwen2.5 & 85.85 & 85.41 & $-0.44$ & $[-1.07, +0.19]$ & 21/1610/27 \\
+\addlinespace[3pt]
+ColPali & 81.83 & 82.19 & $+0.36$ & $[-0.18, +0.97]$ & 22/1619/17 \\
+\addlinespace[3pt]
+ColSmol & 83.38 & 83.32 & $-0.06$ & $[-1.05, +1.05]$ & 48/1564/46 \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Hit@1}} \\
+ColQwen2.5 & 66.59 & 67.73 & $+1.15$ & $[+0.17, +2.21]$ & 42/1593/23 \\
+\addlinespace[3pt]
+ColPali & 60.43 & 60.25 & $-0.18$ & $[-1.26, +0.96]$ & 39/1577/42 \\
+\addlinespace[3pt]
+ColSmol & 62.48 & 63.21 & $+0.72$ & $[-0.53, +1.99]$ & 69/1532/57 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{MMDocIR macro scores across ten domains. Cells show M0 / QT ($\Delta$).}
+\label{tab:mmd-macro}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.11}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcc@{}}
+\toprule
+Backbone & nDCG@10 & Hit@1 \\
+\midrule
+ColQwen2.5 & 80.00 / 80.68 ($+0.67$) & 68.96 / 70.54 ($+1.58$) \\
+\addlinespace[3pt]
+ColPali & 76.04 / 75.87 ($-0.18$) & 63.43 / 62.66 ($-0.77$) \\
+\addlinespace[3pt]
+ColSmol & 76.65 / 77.39 ($+0.74$) & 63.94 / 65.53 ($+1.59$) \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+
+\newpage
+\subsection{Variation across domains and training runs}
+\begin{table}[H]
+\centering
+\caption{MMDocIR micro $\Delta$ nDCG@10 within each domain.}
+\label{tab:mmd-domains}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.11}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Domain & Questions & ColQwen2.5 & ColPali & ColSmol \\
+\midrule
+Academic paper & 389 & $-0.44$ & $-0.18$ & $+0.39$ \\
+\addlinespace[3pt]
+Financial report & 344 & $+1.95$ & $+0.11$ & $+0.53$ \\
+\addlinespace[3pt]
+Research report / Introduction & 194 & $-0.16$ & $-0.26$ & $+0.40$ \\
+\addlinespace[3pt]
+News & 137 & $+0.34$ & $-0.81$ & $-0.24$ \\
+\addlinespace[3pt]
+Laws & 132 & $+2.14$ & $+3.57$ & $+0.56$ \\
+\addlinespace[3pt]
+Guidebook & 115 & $+0.67$ & $-0.32$ & $+0.24$ \\
+\addlinespace[3pt]
+Government & 111 & $-0.07$ & $-1.32$ & $+0.76$ \\
+\addlinespace[3pt]
+Tutorial/Workshop & 104 & $-0.40$ & $-0.43$ & $+2.20$ \\
+\addlinespace[3pt]
+Brochure & 76 & $-0.91$ & $-1.39$ & $+0.21$ \\
+\addlinespace[3pt]
+Administration/Industry file & 56 & $+3.61$ & $-0.74$ & $+2.37$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The selected QT runs improve mean nDCG@10 in five domains for ColQwen2.5, two for ColPali and nine for ColSmol. For example, ColPali gains 3.57 points on Laws and loses 1.39 points on Brochure. The domain average gives these changes equal weight.
+
+\begin{table}[H]
+\centering
+\caption{MMDocIR micro nDCG@10 across all four seeds. QT is the mean of per-question scores across runs.}
+\label{tab:mmd-four}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrcr@{}}
+\toprule
+Backbone & M0 & QT & $\Delta$ & 95\% CI & W/T/L \\
+\midrule
+ColQwen2.5 & 78.90 & 79.17 & $+0.27$ & $[-0.16, +0.72]$ & 187/1268/203 \\
+ColPali & 74.39 & 74.19 & $-0.20$ & $[-0.66, +0.28]$ & 211/1210/237 \\
+ColSmol & 76.07 & 76.34 & $+0.27$ & $[-0.21, +0.75]$ & 276/1103/279 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+For this comparison we average each question's nDCG@10 over the four validation checkpoints before averaging across questions. Each run supplies its own ranking. The prespecified criterion required a gain of at least 0.50 points with a positive lower confidence bound on at least two backbones. All three intervals include zero, so none of the backbones meets the criterion.
+
+\newpage
+\subsection{Do repeated false positives fall more often?}
+\label{sec:mmd-control}
+A page ranked first can only stay first or drop. We therefore compare irrelevant pages at the same M0 rank on the same backbone.
+
+\textbf{Comparison within each backbone.} A false positive counts as repeated if it recurs for at least two other distinct questions in the document. We drop the cross-backbone agreement requirement of Table~\ref{tab:mmd-false-positives} for this comparison.
+
+\begin{table}[H]
+\centering
+\caption{Question--page pairs where QT lowers an irrelevant page, by M0 rank. Denominators count eligible pairs. Test nDCG@10 determined the QT runs.}
+\label{tab:mmd-rank-control}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Backbone & M0 rank & Repeated & Other irrelevant pages \\
+\midrule
+ColQwen2.5 & 1 & 43/166 (25.90\%) & 86/388 (22.16\%) \\
+ & 2 & 72/333 (21.62\%) & 168/1{,}002 (16.77\%) \\
+ & 3 & 70/348 (20.11\%) & 263/1{,}170 (22.48\%) \\
+\addlinespace[4pt]
+ColPali & 1 & 40/197 (20.30\%) & 97/459 (21.13\%) \\
+ & 2 & 56/331 (16.92\%) & 196/1{,}010 (19.41\%) \\
+ & 3 & 72/327 (22.02\%) & 291/1{,}163 (25.02\%) \\
+\addlinespace[4pt]
+ColSmol & 1 & 48/159 (30.19\%) & 139/463 (30.02\%) \\
+ & 2 & 99/342 (28.95\%) & 277/1{,}012 (27.37\%) \\
+ & 3 & 100/328 (30.49\%) & 396/1{,}174 (33.73\%) \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Repeated false positives drop more often in four of the nine comparisons, at ranks 1 and 2 on ColQwen2.5 and ColSmol. At rank 3 the other irrelevant pages drop more often on all three backbones. These comparisons give little evidence that QT consistently targets repeated false positives.
+
+\textbf{Overlap with table evidence.} We split the 405 questions with cross-backbone agreement by table annotation to examine how the overlap affects the mean.
+
+\begin{table}[H]
+\centering
+\caption{Micro $\Delta$ nDCG@10 within Repeated false positives, split by table annotation. The same test-selected runs are used throughout.}
+\label{tab:mmd-overlap}
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Questions & Count & ColQwen2.5 & ColPali & ColSmol \\
+\midrule
+With table evidence & 137 & $+0.49$ & $+1.33$ & $+1.96$ \\
+Without table evidence & 268 & $+0.76$ & $-0.43$ & $-0.18$ \\
+All questions in the group & 405 & $+0.67$ & $+0.16$ & $+0.54$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+On ColPali and ColSmol, gains on the 137 questions with table evidence outweigh losses on the other 268. To identify which features drive these changes, we would need to compare token--patch matches before and after QT.

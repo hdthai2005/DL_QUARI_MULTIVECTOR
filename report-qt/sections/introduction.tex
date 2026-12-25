@@ -1,0 +1,42 @@
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{Motivation}
+Many questions asked over business, scientific and technical documents are answered by a single page: a table of quarterly revenue, a chart in a pharmaceutical report or a paragraph in a human-resources policy. Visual document retrieval treats each page as an image and asks a model to rank the pages of a corpus for a text query. Vision--language retrievers in the ColPali family \cite{colpali} encode a page as a grid of patch embeddings and a query as a sequence of token embeddings. They score a page with the late-interaction operator of ColBERT \cite{colbert}: every query token is matched to its most similar patch, and the matches are averaged. This operator, usually called MaxSim, keeps fine-grained information that a single page vector would lose. It is the scoring rule of the ColPali-family retrievers evaluated on visual document benchmarks such as ViDoRe v3 \cite{vidorev3}.
+
+Each patch embedding mixes text, numbers, colour and layout before the query is known. In similar annual reports, a shared layout can overshadow a crucial difference in the year. A second risk comes from taking the maximum over patches. A single irrelevant patch can supply the strongest match for a query token and raise the score of a page that lacks the answer.
+
+QuARI \cite{quari} proposed a direct answer to the analogous problem in single-vector image retrieval. A hypernetwork reads the query and generates a query-specific linear transformation of the embedding space. The document embedding is multiplied by this transformation and normalized before its cosine similarity with the query is computed. The normalization step is essential: without it, the transformed similarity equals the similarity between the original document and a modified query, so the method would only rewrite the query. With it, each document is re-weighted along the directions that the query emphasizes.
+
+\subsection{From one vector to many}
+Transferring QuARI to late interaction raises three questions that do not arise in the single-vector setting.
+\begin{enumerate}
+\item \textbf{Hundreds of document vectors.} Each page contains hundreds of patch embeddings. We must transform each one before computing MaxSim.
+\item \textbf{A strong starting point.} MaxSim already selects a patch for each query token. Training should preserve the initial ranking until the data support a change.
+\item \textbf{Query-dependent scoring.} We store the original embeddings and transform them at query time for a shortlist on ViDoRe v3 or a given document on MMDocIR.
+\end{enumerate}
+
+\subsection{Approach}
+Given a query $q$, a hypernetwork reads its token embeddings and generates a matrix $\mT_q$. This matrix defines a query-specific linear transformation. We apply it to every patch of every candidate page and normalize each result before computing MaxSim.
+
+\textbf{Multi-vector adaptation of QuARI (QMVU).} Our adaptation of single-vector QuARI to multi-vector retrieval with query update (QMVU) generates both updated query tokens and $\mT_q$.
+
+\textbf{Query-Specific Transformation (QT).} QT fixes the tokens used by MaxSim. The hypernetwork still reads the full query to generate $\mT_q$.
+
+Both architectures start from the frozen backbone's MaxSim ranking (M0). We compare them at the same loss temperature on ViDoRe v3. The independent MMDocIR experiment compares QT with M0. Section~\ref{sec:deviations} relates both architectures to QuARI.
+
+\subsection{Theoretical Motivation and Research Questions}
+Two limitations of MaxSim motivate the use of $\mT_q$ in visual document retrieval. Both arise when pages share a layout or repeat the same terms. Consider the question \emph{What was ACME's revenue in 2023?}
+\begin{description}
+\item[TM1 (discrimination).] In a fixed patch embedding, features common to similar pages can obscure the detail that distinguishes the relevant page. By amplifying the directions that encode this detail, $\mT_q$ may widen the score gap in favour of the relevant page. For example, emphasizing the year could separate ACME's 2023 revenue statement from its nearly identical 2022 statement.
+\item[TM2 (noise suppression).] MaxSim takes the highest patch similarity for each query token. On an irrelevant page, a logo can supply the best match for \emph{ACME} and a footer the best match for \emph{2023}, even if the page says nothing about revenue. By attenuating the features behind these accidental matches, $\mT_q$ may reduce their contribution to the page score.
+\end{description}
+We ask how QMVU compares with MaxSim on ViDoRe v3 and how QT compares with MaxSim on each task. We then examine which queries benefit most and whether the ranking changes are consistent with discrimination, noise suppression or both.
+
+\subsection{Contributions and report structure}
+\begin{itemize}
+\item \textbf{Geometry of query-dependent scoring.} We show why a joint orthogonal transformation of the updated tokens and transformed patches preserves every QMVU score. Fixing the scoring tokens in QT restricts this family of equivalent outputs.
+\item \textbf{Evaluation on two tasks.} We study corpus reranking on ViDoRe v3 and within-document retrieval on MMDocIR.
+\item \textbf{Analysis of ranking changes.} We examine where relevant pages gain rank and whether QT demotes repeated false positives more often than other irrelevant pages at the same starting rank.
+\end{itemize}
+Sections~\ref{sec:related} and~\ref{sec:prelim} review related work and introduce MaxSim and QuARI. Section~\ref{sec:method} describes QMVU and QT. Sections~\ref{sec:setup} and~\ref{sec:results} present the protocols and results for the two experiments separately. Section~\ref{sec:demo} presents a question answering application. Section~\ref{sec:discussion} discusses the findings and limitations.

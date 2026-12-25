@@ -1,0 +1,7 @@
+Hoàng Danh Thái
+
+Preprocessed and standardized the MMDocIR evaluation dataset.
+Implemented retrieval evaluation metrics and statistical analysis.
+Conducted experiments with ColSmol-256M on MMDocIR.
+Analyzed recurring false-positive pages and retrieval errors.
+Tested and validated the Quari demo using representative document queries.
